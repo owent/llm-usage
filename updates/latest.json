@@ -1,60 +1,60 @@
 {
   "schema": 1,
   "repository": "owent/llm-usage",
-  "generated_at": "2026-12-01T04:30:44.265Z",
+  "generated_at": "2026-12-01T09:41:58.646Z",
   "release": {
-    "tag_name": "v0.5.4",
+    "tag_name": "v0.5.6",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "LLMUsage-0.5.4-windows-x64-portable.tar.zst",
+        "name": "LLMUsage-0.5.6-windows-x64-portable.tar.zst",
         "state": "uploaded",
-        "size": 4468678,
-        "digest": "sha256:d69ed45351de5bdeecf102fba0464481b339e74d5b4e6347c891f039f2d056c6",
-        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.4/LLMUsage-0.5.4-windows-x64-portable.tar.zst"
+        "size": 4472776,
+        "digest": "sha256:3c6888f73a03f051b3308e2b989101cfda051153fb025cf9c0f36735316b7f1f",
+        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.6/LLMUsage-0.5.6-windows-x64-portable.tar.zst"
       },
       {
-        "name": "LLMUsage-0.5.4-windows-arm64-portable.tar.zst",
+        "name": "LLMUsage-0.5.6-windows-arm64-portable.tar.zst",
         "state": "uploaded",
-        "size": 4287400,
-        "digest": "sha256:12354d83be76a8c8b098d0792c0b0a98daea8a756d598e41479f5ab2c01554f4",
-        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.4/LLMUsage-0.5.4-windows-arm64-portable.tar.zst"
+        "size": 4293726,
+        "digest": "sha256:376a02f3ef7a0bab781e9a96fb7b678528ac7ab10ec14ff8f32a90acfc9bea07",
+        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.6/LLMUsage-0.5.6-windows-arm64-portable.tar.zst"
       },
       {
-        "name": "LLMUsage-0.5.4-linux-x64-portable.tar.zst",
+        "name": "LLMUsage-0.5.6-linux-x64-portable.tar.zst",
         "state": "uploaded",
-        "size": 70384654,
-        "digest": "sha256:b66eb5d17a4529de14c398f47bc838f4637cb7450d2984f7adb3b5a559472335",
-        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.4/LLMUsage-0.5.4-linux-x64-portable.tar.zst"
+        "size": 70348925,
+        "digest": "sha256:e166c63a203153af922df24d950e866ee166829e3065c5b30c288afc63a7cda8",
+        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.6/LLMUsage-0.5.6-linux-x64-portable.tar.zst"
       },
       {
-        "name": "LLMUsage-0.5.4-linux-arm64-portable.tar.zst",
+        "name": "LLMUsage-0.5.6-linux-arm64-portable.tar.zst",
         "state": "uploaded",
-        "size": 71431293,
-        "digest": "sha256:5f168b709c542b370005d22ba84918dd63953675c6a3312597fbbedd6b2e4bfb",
-        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.4/LLMUsage-0.5.4-linux-arm64-portable.tar.zst"
+        "size": 71438165,
+        "digest": "sha256:97ea02216db993e4631bce61458b5e050e54957b845144b1e3141783f0ea06b0",
+        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.6/LLMUsage-0.5.6-linux-arm64-portable.tar.zst"
       },
       {
-        "name": "LLMUsage-0.5.4-macos-x64-portable.tar.zst",
+        "name": "LLMUsage-0.5.6-macos-x64-portable.tar.zst",
         "state": "uploaded",
-        "size": 4610415,
-        "digest": "sha256:a31eadf4a873dc2f56e8818ac7a9ce93477835d0e47c7fae90a7243944132181",
-        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.4/LLMUsage-0.5.4-macos-x64-portable.tar.zst"
+        "size": 4615093,
+        "digest": "sha256:3b56964738026ff14e7836440116c577a22b1bf71d64e652b812e5919ad597a1",
+        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.6/LLMUsage-0.5.6-macos-x64-portable.tar.zst"
       },
       {
-        "name": "LLMUsage-0.5.4-macos-arm64-portable.tar.zst",
+        "name": "LLMUsage-0.5.6-macos-arm64-portable.tar.zst",
         "state": "uploaded",
-        "size": 4314393,
-        "digest": "sha256:d4da0bb767db3a27bd900c4891e9060440c5a292f822128651e1f102f1fd20df",
-        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.4/LLMUsage-0.5.4-macos-arm64-portable.tar.zst"
+        "size": 4318598,
+        "digest": "sha256:4c6925699dbcc27aed48db7b34b53c0a86e04a5f50342b686a003744527518c1",
+        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.6/LLMUsage-0.5.6-macos-arm64-portable.tar.zst"
       },
       {
-        "name": "LLMUsage_0.5.4_x64-setup.exe",
+        "name": "LLMUsage_0.5.6_x64-setup.exe",
         "state": "uploaded",
-        "size": 4380019,
-        "digest": "sha256:41d605876cb0c4d751355a94f6e3d37f1ef8dde1eb23c98974192c65a701975b",
-        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.4/LLMUsage_0.5.4_x64-setup.exe"
+        "size": 4384808,
+        "digest": "sha256:5d973e50b717b545b061695dbde6872a714d04b7ac10687fd405eed6ceab57da",
+        "browser_download_url": "https://github.com/owent/llm-usage/releases/download/v0.5.6/LLMUsage_0.5.6_x64-setup.exe"
       }
     ]
   }
