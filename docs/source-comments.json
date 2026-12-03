@@ -224,7 +224,7 @@
       ]
     },
     "desktop/src-tauri/Cargo.toml": {
-      "codeHash": "2796d4ea4f2aef45b4f6a3bcb6375e6174651c18dd68c4fe16725c9bfa992746",
+      "codeHash": "dfd280c9965e23f02b36ebebc8aef329e6c294c1fdfca0739c034ffc260d0bf9",
       "comments": [
         {
           "id": "6b9f8559a21a75a8",
@@ -264,7 +264,7 @@
       ]
     },
     "desktop/src-tauri/crates/core/Cargo.toml": {
-      "codeHash": "1357b5f43512e26c7d6cf3a91f245efb8c1b9e7800456a96ccd7ccf02ffac2b6",
+      "codeHash": "a92aa643847ebbc3b95801751098b996669bf9d4f2a3e31bd1e7057fe69cfe7a",
       "comments": [
         {
           "id": "e82798efdbcdcbfa",
