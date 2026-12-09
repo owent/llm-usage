@@ -43,6 +43,8 @@ valid UTF-8 and newline; positional arrays never establish a native record. Stre
 without retaining replacement history or materializing a generic JSON value tree. Preserve only the timestamp,
 response/thread/session IDs and six numeric usage fields, stream unknown fields, and serialize the narrow
 record directly for boundary usage and ownership checks. Held cursors retry after reader repairs without deleting diagnostics.
+A paginated Codex continuation whose only accepted snapshot echoes its `history_base` prefix with no local
+call is an inherited prefix, not a snapshot-only gap. Keep failing closed when that snapshot grows without per-call records.
 Qoder CLI 1.1.76 uses the independent
 [source-derived contract](docs/design/desktop-usage/adapters.md#qoder-local-support): positive
 input includes cache, default/redacted zeros remain unknown, and Credits never supply cost.
@@ -100,7 +102,9 @@ the selected tariff, while conflicts within it remain unpriced. Do not infer a m
 terminal `-preview` when that model has no applicable tariff; match the suffixless model exactly.
 Kimi K2.8 Preview (including k28-agent-preview) may then use the authorized official K2.7 Code price.
 OpenAI `codex-auto-review` may use GPT-5.6 Luna as a labeled API counterpart, without claiming native
-serving identity or actual billing. Preserve provider/channel/currency safeguards, missing components,
+serving identity or actual billing. Antigravity `gemini-4-neon-control` shares Gemini 4 Neon's model enum
+and display name; with no provider or `google` it may use the official `gemini-4-neon` tariff as a labeled
+current reference, keeping its raw key and occurrence-time amounts. Preserve provider/channel/currency safeguards, missing components,
 model identity and occurrence-time amounts; see the [substitution rules](docs/design/desktop-usage/pricing.md#preview-and-approval-review-reference-prices).
 Copilot CLI records its documented provider-name/model-id selection in one `model` string. Strip exactly one
 leading prefix for this source only before exact official-model matching; preserve raw provider/model fields

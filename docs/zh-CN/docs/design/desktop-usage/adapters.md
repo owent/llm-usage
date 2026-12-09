@@ -56,8 +56,12 @@ Codex CLI `0.171.0-alpha.13.2` 通过 `token_usage_record` 写入逐次调用。
 被拒绝的观测保留原有压缩重置依据和基线，每个读取批次记录乱序快照的条数和行范围。
 仅用于审计的重复覆盖汇总保留最后一条原生观测。在第一条调用明细之前读到正累计值时，
 将其作为来源归属未知的期初余额。分页文件声明非空 `history_base` 时，历史包含继承的前缀。
-这两种情况都从首个已接受快照之后核对增量，覆盖范围以外的用量不进入统计。
-两项条件都不满足的分页文件仍按整份文件对账。见
+这两种情况都从首个已接受快照之后核对增量，覆盖范围以外的用量不进入统计。解析器 10 同时将
+仅回显该继承前缀、尚无本地调用记录的分页续写段识别为 `history_prefix` 而非 `snapshot_only`；
+若零调用下累计快照继续增长仍保持 fail closed。
+两项条件都不满足的分页文件仍按整份文件对账。Windows 本机实读同时核验了
+`0.172.0`、`0.173.0-alpha.4.1`（含单布尔字段 `inter_agent_communication_metadata`）与
+`0.174.0-alpha.17` 的 `rollout_v1` 格式。见
 [上游历史位置定义](https://github.com/openai/codex/blob/986dc881be1b9c87e23ef45ffdc1fb2c33b2c285/codex-rs/thread-store/src/types.rs)。
 
 Codex 对完整的超长 `response_item`/`world_state` 记录使用独立的 64 MiB 限制，

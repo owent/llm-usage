@@ -36,6 +36,15 @@ API 路由 ID 匹配。具体服务快照和订阅费用仍由实际渠道决定
 [Standard 价目表](https://developers.openai.com/api/docs/pricing#specialized-models)
 和 [Clipstral 模型资料](https://docs.mistral.ai/models/mistral-multimodal-embed)。
 
+12 月 8 日的目录（`models-2026-12-08.json`）与 `seed-2026-12-08.json` 新增经核验的
+官方 Standard API 价目：GLM-5.4 的 [BigModel](https://docs.bigmodel.cn/cn/guide/start/pricing)（CNY）
+与 [Z.ai](https://docs.z.ai/guides/overview/pricing)（USD）按量价，以及
+[MiniMax-M4](https://platform.minimax.io/docs/guides/pricing-paygo)（USD）和
+[Qwen4-35B-A3B](https://platform.qianwenai.com/docs/developer-guides/getting-started/model-prices)
+（CNY 输入/输出）。官方页面只给出当前单价，没有生效日期，因此条目从公开报道的开放或发布日期起算：
+GLM-5.4 为 12 月 2 日，MiniMax-M4 为 12 月 3 日，Qwen4-35B-A3B 为 12 月 4 日。
+此前的用量与未公示的缓存单价保持未计价，Coding Plan 计费仍保持独立。
+
 <a id="research-scope-and-method"></a>
 
 ## 调研范围与方法
@@ -490,6 +499,12 @@ K2.7 Code 和自动审批对应型号的价格仅取经核验的官方供应商�
 每百万 token 输入 0.20 USD、缓存输入 0.02 USD、输出 1.20 USD。输入超过 272,000 token 时，
 整次请求采用 2 倍输入价和 1.5 倍输出价。文档未明确的长上下文缓存输入价及缓存写入 TTL
 价格保留未知。
+
+provider 缺失或明确为 `google` 的 `gemini-4-neon-control`，在没有精确价目时，用官方
+Google `gemini-4-neon` 价目作为注明替代型号的当前 API 参考。本机 Antigravity 桌面端
+protobuf 记录证实 `gemini-4-neon-control` 与 `gemini-4-neon` 共用相同的模型枚举
+（`MODEL_PLACEHOLDER_M535` / `1535`）和展示名（`Gemini 4 Neon (XHigh)`）。保留原始用量身份，
+发生时计费继续留空，拒绝无关供应商，不向其他模型泛化去掉 `-control` 后缀。
 
 这些替代仅影响当前参考。保留原始及规范化用量身份、已保存的发生时估算和未知 token 字段。
 模型、日、总计及单价详情展示实际价格模型。候选缓存键同时包含供应商、模型及按日期解析的

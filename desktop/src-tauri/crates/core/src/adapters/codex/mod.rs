@@ -236,7 +236,7 @@ impl crate::adapters::framework::SourceAdapter for CodexAdapter {
             }),
             maintenance: serde_json::json!({
                 "parser_version": versions::rollout_v1::CODEX_PARSER_VERSION,
-                "format_evidence": "M0 本机 fixture（0.155.0-alpha.16.3，3 会话）；M2-D 逐版本 fixture（0.153/0.154）；2026-09-26 本机 238 个 0.139–0.151 文件全量实读取证（rollout_legacy）",
+                "format_evidence": "M0 本机 fixture（0.155.0-alpha.16.3，3 会话）；M2-D 逐版本 fixture（0.153/0.154）；2026-09-26 本机 238 个 0.139–0.151 文件全量实读取证（rollout_legacy）；2026-12-08 本机实读 0.172.0、0.173.0-alpha.4.1、0.174.0-alpha.17（rollout_v1）",
                 "upgrade_policy": "未收录版本 latest_fallback 兼容尝试；逐版本 fixture 核验后升为已验证",
             }),
             scheduling: serde_json::json!({

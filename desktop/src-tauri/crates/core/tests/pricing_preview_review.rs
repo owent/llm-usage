@@ -390,6 +390,123 @@ fn old_database_provider_cache_archives_and_saved_costs_preserve_provenance() {
 }
 
 #[test]
+fn antigravity_gemini_4_neon_control_uses_labeled_gemini_4_neon_reference_with_guards() {
+    let (_dir, s) = temp_storage("neon-control-ref");
+    let dec = ts("2026-12-08T12:00:00Z");
+    s.ensure_seed_price_snapshot(dec).unwrap();
+    let book = s.load_price_book().unwrap();
+    let options = EstimateOptions::default();
+
+    // Antigravity desktop writes provider_id = None, model_raw = "gemini-4-neon-control",
+    // positive uncached/cache_read/output and unknown cache_write (input_total = None).
+    for provider in [None, Some("google"), Some(" Google ")] {
+        let e = PricingEvent {
+            model_raw: Some("gemini-4-neon-control".into()),
+            provider_id: provider.map(str::to_string),
+            occurred_at_ms: dec,
+            input_uncached: Some(1_000_000),
+            input_cache_read: Some(1_000_000),
+            input_cache_write: None,
+            input_total: None,
+            output_total: Some(1_000_000),
+            ..Default::default()
+        };
+        let EventEstimate::Priced(a) = book.for_model(&e).estimate(&e, &options, dec) else {
+            panic!("expected labeled gemini-4-neon reference for provider={provider:?}");
+        };
+        assert_eq!(a.substitute_model.as_deref(), Some("gemini-4-neon"));
+        assert!(a.official_fallback);
+        assert_eq!(a.currency, "USD");
+        // $3.00 uncached + $0.15 cache_read + $15.00 output = $18.15 = 1815 cents
+        assert_eq!(a.total_amount_minor, 1815);
+        assert!(matches!(
+            book.estimate_at_time(&e, &options),
+            EventEstimate::Unpriced(_)
+        ));
+    }
+
+    // Unrelated providers and other `-control` model suffixes must stay unpriced.
+    for (model, provider) in [
+        ("gemini-4-neon-control", Some("openai")),
+        ("gemini-4-neon-control", Some("custom")),
+        ("gemini-4-carbon-control", None),
+        ("gemini-4-neon-control-v2", None),
+    ] {
+        let e = PricingEvent {
+            model_raw: Some(model.into()),
+            provider_id: provider.map(str::to_string),
+            occurred_at_ms: dec,
+            input_uncached: Some(1_000_000),
+            output_total: Some(1_000_000),
+            ..Default::default()
+        };
+        assert!(
+            matches!(
+                book.for_model(&e).estimate(&e, &options, dec),
+                EventEstimate::Unpriced(_)
+            ),
+            "model={model} provider={provider:?}"
+        );
+    }
+
+    // An exact tariff for gemini-4-neon-control always takes precedence over the substitute.
+    let mut exact = book
+        .rows
+        .iter()
+        .find(|r| r.model == "gemini-4-neon")
+        .unwrap()
+        .clone();
+    exact.model = "gemini-4-neon-control".into();
+    exact.price_id = "exact-neon-control".into();
+    exact.input_per_mtok_hundredths = Some(50_000);
+    let exact_book = PriceBook { rows: vec![exact] };
+    let e = PricingEvent {
+        model_raw: Some("gemini-4-neon-control".into()),
+        provider_id: None,
+        occurred_at_ms: dec,
+        input_uncached: Some(1_000_000),
+        output_total: Some(1_000_000),
+        ..Default::default()
+    };
+    let EventEstimate::Priced(exact_res) = exact_book.estimate(&e, &options, dec) else {
+        panic!("exact tariff should price");
+    };
+    assert_eq!(exact_res.substitute_model, None);
+    assert_eq!(exact_res.matched_price_ids, ["exact-neon-control"]);
+
+    // End-to-end cost_summary preserves raw model ID and surfaces substitute provenance.
+    let mut raw_ev = evt("antigravity", "neon-ctrl-1", dec - 1000);
+    raw_ev.agent = "antigravity".into();
+    raw_ev.model_raw = Some("gemini-4-neon-control".into());
+    raw_ev.provider_id = None;
+    raw_ev.usage.input_uncached = Some(1_000_000);
+    raw_ev.usage.input_cache_read = Some(1_000_000);
+    raw_ev.usage.output_total = Some(1_000_000);
+    raw_ev.quality.input_uncached = FieldQuality::Reported;
+    raw_ev.quality.input_cache_read = FieldQuality::Reported;
+    raw_ev.quality.output_total = FieldQuality::Reported;
+    commit_batch(&s, &batch("antigravity", "UTC", dec, vec![raw_ev]), None).unwrap();
+    let summary = s
+        .cost_summary(&CostSummaryRequest {
+            timezone: "UTC".into(),
+            first_day: "2026-12-08".into(),
+            last_day: "2026-12-08".into(),
+            now_ms: dec,
+            options,
+            filters: Default::default(),
+        })
+        .unwrap();
+    assert_eq!(summary.models.len(), 1);
+    assert_eq!(summary.models[0].model, "gemini-4-neon-control");
+    assert_eq!(
+        summary.models[0].current_sim[0].substitute_models,
+        ["gemini-4-neon"]
+    );
+    assert_eq!(summary.models[0].current_sim[0].total_amount_minor, 1815);
+    assert_eq!(summary.models[0].unit_prices[0].model, "gemini-4-neon");
+}
+
+#[test]
 fn preview_and_review_provenance_survives_hour_week_and_month_retention() {
     use llm_usage_core::{
         calendar::WeekStart,

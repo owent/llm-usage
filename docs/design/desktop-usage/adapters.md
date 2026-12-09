@@ -70,8 +70,13 @@ evidence and baseline, with a count and line range for out-of-order snapshots in
 The duplicate-only audit aggregate retains the last native observation. A positive snapshot
 before the first detailed call establishes an opening balance of unknown origin. A paginated file
 with a nonempty `history_base` identifies an inherited prefix. In both cases compare changes
-after the first accepted snapshot and keep uncovered usage out of totals. A paginated file
-without either condition keeps the full-file comparison. See the
+after the first accepted snapshot and keep uncovered usage out of totals. Parser 10 also
+treats a paginated continuation whose only snapshot echoes that inherited prefix with zero
+local calls as `history_prefix` rather than `snapshot_only`, while still failing closed if
+the snapshot increases without per-call records. A paginated file
+without either condition keeps the full-file comparison. Native Windows checks also verified
+`0.172.0`, `0.173.0-alpha.4.1` (including its single-boolean `inter_agent_communication_metadata`)
+and `0.174.0-alpha.17` on `rollout_v1`. See the
 [upstream history position](https://github.com/openai/codex/blob/986dc881be1b9c87e23ef45ffdc1fb2c33b2c285/codex-rs/thread-store/src/types.rs).
 
 Codex streams complete oversized `response_item`/`world_state` records through a

@@ -1,6 +1,6 @@
 {
   "name": "llm-usage",
-  "version": "0.5.9",
+  "version": "0.5.10",
   "private": true,
   "description": "Doc tooling and root command entry for the llm-usage repository; the desktop app keeps its own manifest under desktop/.",
   "scripts": {
@@ -57,5 +57,5 @@
   "overrides": {
     "katex": "^0.19.1"
   },
-  "packageManager": "pnpm@12.25.1"
+  "packageManager": "pnpm@12.26.0"
 }

@@ -288,3 +288,104 @@ fn communication_metadata_requires_exact_boolean_shape_and_unknown_types_are_ide
         assert!(msg.contains(name));
     }
 }
+
+#[test]
+fn paginated_continuation_opening_snapshot_without_calls_is_history_prefix_and_recovers() {
+    // Even on an unverified future version (latest_fallback), a paginated continuation whose
+    // opening snapshot only echoes the inherited history_base total must not fail closed as
+    // incompatible; subsequent appends reconcile from that opening anchor, while an unexplained
+    // snapshot increase with zero calls still emits snapshot_only and fails closed.
+    let dir = TempDir::new("codex-paginated-zero-call");
+    let mut meta = header(true);
+    meta["payload"]["cli_version"] = json!("0.199.0-alpha.1");
+    let initial = lines(&[meta.clone(), snapshot(LATER, 76_498_702)]);
+    let root = codex_root_with_file(&dir, "rollout-paginated-empty.jsonl", initial.as_bytes());
+    let (_db, storage) = temp_storage("codex-paginated-zero-call");
+    let now = ts(END);
+
+    let first = run_codex(&storage, &root, now);
+    assert_eq!(first[0].files[0].status, "complete");
+    assert_eq!(first[0].files[0].diagnostics, 0);
+    assert_eq!(first[0].reconciliations[0].verdict, "history_prefix");
+    assert_eq!(
+        storage
+            .conn()
+            .query_row("SELECT status FROM source_files", [], |r| r
+                .get::<_, String>(0))
+            .unwrap(),
+        "active_compat"
+    );
+
+    // Simulate an old codex-rollout-9 incompatible record and verify parser upgrade recovers it
+    // while keeping prior diagnostics.
+    storage
+        .conn()
+        .execute_batch(
+            "UPDATE source_instances SET parser_version='codex-rollout-9';
+             UPDATE source_files SET status='incompatible';
+             DELETE FROM ingestion_checkpoints;
+             INSERT INTO diagnostics(code,message,created_ms) VALUES('snapshot_only','prior snapshot_only',0);",
+        )
+        .unwrap();
+    let recovered = run_codex(&storage, &root, now + 1);
+    assert_eq!(recovered[0].files[0].status, "complete");
+    assert_eq!(recovered[0].reconciliations[0].verdict, "history_prefix");
+    assert_eq!(
+        storage
+            .conn()
+            .query_row("SELECT status FROM source_files", [], |r| r
+                .get::<_, String>(0))
+            .unwrap(),
+        "active_compat"
+    );
+    assert_eq!(
+        storage
+            .conn()
+            .query_row(
+                "SELECT count(*) FROM diagnostics WHERE message='prior snapshot_only'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+        1
+    );
+
+    // Unchanged repeat snapshot still stays history_prefix; a real appended call + snapshot
+    // reconciles against the opening anchor.
+    let path = root.join("sessions/2026/09/24/rollout-paginated-empty.jsonl");
+    let append = |text: String| {
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .unwrap()
+            .write_all(text.as_bytes())
+            .unwrap()
+    };
+    append(lines(&[snapshot(LATER, 76_498_702)]));
+    let echo = run_codex(&storage, &root, now + 2);
+    assert_eq!(echo[0].reconciliations[0].verdict, "history_prefix");
+    assert_eq!(echo[0].files[0].diagnostics, 0);
+
+    append(lines(&[
+        call(END, "after-prefix", 42),
+        snapshot(END, 76_498_744),
+    ]));
+    let matched = run_codex(&storage, &root, now + 3);
+    assert_eq!(matched[0].files[0].events, 1);
+    assert_eq!(matched[0].reconciliations[0].verdict, "matched");
+    assert_eq!(matched[0].reconciliations[0].detail_sum, 42);
+    assert_eq!(matched[0].reconciliations[0].difference, Some(0));
+
+    // A paginated continuation whose snapshot grows with zero parsed calls must still fail closed.
+    let dir2 = TempDir::new("codex-paginated-growing-zero-call");
+    let growing = lines(&[
+        meta,
+        snapshot(START, 76_498_702),
+        snapshot(LATER, 76_500_000),
+    ]);
+    let root2 = codex_root_with_file(&dir2, "rollout-paginated-growing.jsonl", growing.as_bytes());
+    let (_db2, storage2) = temp_storage("codex-paginated-growing-zero-call");
+    let failed = run_codex(&storage2, &root2, now);
+    assert_eq!(failed[0].reconciliations[0].verdict, "snapshot_only");
+    assert_eq!(failed[0].files[0].status, "incompatible");
+}

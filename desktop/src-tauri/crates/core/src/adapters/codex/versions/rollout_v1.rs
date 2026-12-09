@@ -36,7 +36,7 @@ use crate::adapters::jsonl::{JsonlCursor, StopReason};
 use super::super::common::{map_codex_record, CodexRecordUsage};
 
 // Registry rule changes replay consumed files; retain cumulative mismatches and per-call errors across batches.
-pub const CODEX_PARSER_VERSION: &str = "codex-rollout-9";
+pub const CODEX_PARSER_VERSION: &str = "codex-rollout-10";
 const MAX_REASONABLE_TOKEN: i64 = crate::domain::MAX_TOKEN_VALUE;
 
 /// Six usage-field sums for snapshot/carried reconciliation; i128 protects additions.
@@ -143,8 +143,15 @@ impl CodexParseContext {
         let detail = point.detail - start.detail;
         let carried = point.carried - start.carried;
         let snapshot = self.comparison.map(|p| p.snapshot - start.snapshot);
+        // A paginated continuation opens by echoing its inherited history_base total. With no local
+        // call, only an unchanged echo is that prefix; growth stays snapshot_only.
+        let inherited_prefix_only = self.has_history_base
+            && self
+                .prefix_anchor
+                .is_some_and(|a| a.line == point.line || point.snapshot == a.snapshot);
         let (verdict, difference, message) = match snapshot {
             None => ("no_snapshot", None, None),
+            Some(_) if inherited_prefix_only && anchor.is_none() => ("history_prefix", None, None),
             Some(_) if point.calls == 0 => ("snapshot_only", None, Some(format!(
                 "cumulative snapshot {} has no preceding per-call detail in this file; attributable usage is unknown",
                 point.snapshot))),
@@ -708,8 +715,10 @@ pub fn scan(
             }
             "response_item" | "world_state" => {}
             "inter_agent_communication_metadata"
-                if context.cli_version.as_deref() == Some("0.171.0-alpha.13.2")
-                    && payload.as_object().is_some_and(|o| o.len() == 1)
+                if matches!(
+                    context.cli_version.as_deref(),
+                    Some("0.171.0-alpha.13.2" | "0.173.0-alpha.4.1" | "0.174.0-alpha.17")
+                ) && payload.as_object().is_some_and(|o| o.len() == 1)
                     && payload["trigger_turn"].is_boolean() => {}
             other => {
                 let other = super::super::common::diagnostic_record_type(other);

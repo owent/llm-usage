@@ -322,3 +322,62 @@ Hy4 Flash 优惠于北京时间 11 月 30 日中午结束。按日生效的快�
 沙箱内 Rust 测试通过 1,201 项，按条件忽略十项。一项 Windows 接收器生命周期测试在
 只读凭据可用性探测时被拒绝。该项在沙箱外单独重跑通过。Rust 文档测试和前端生产构建
 另行执行，均退出 0。
+
+## Codex 分页续写段、Antigravity 对照标签与十二月数据
+
+2026-12-08 至 2026-12-09 在 Windows x64、Node.js 26.13.1、npm 12.0.2、pnpm 12.26.0 和 Rust 1.100.1 上复核。
+一次性探针、按版本复制的文件、隔离数据库和日志位于 `build/codex-neon-20261208/`。
+
+0.5.9 版报告一个不兼容的 Codex 会话文件：一份分页的 `0.174.0-alpha.17` 续写段，其唯一的回合以
+客户端策略错误结束。文件中仅有一条 `token_count`，重复了继承自 `history_base` 的累计总量
+76,498,702 token，且不含 `token_usage_record`。对账在检查继承前缀之前就把这条期初快照归为
+`snapshot_only`，因此未收录版本被 fail closed。解析器 10 将没有本地调用、仅原样回显继承前缀的情况
+归为 `history_prefix`。零调用下快照增长仍报告 `snapshot_only`，未收录版本继续保持兼容读取失败。
+
+只读的 `real_verify_codex` 示例把本机 Codex 根目录扫描到隔离数据库：150 个文件（首轮 149 个完整）、
+10,080 次调用、133 项对账匹配且无不匹配，第二次扫描没有新增。按版本复制文件后分别运行，结果如下。
+每次运行中，按唯一 `response_id` 独立求和得到的调用数和总量都与导入结果一致。
+
+| 版本 | 文件 | 调用 | 输入 | 缓存读取 | 输出 | 总 token | 对账 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `0.172.0` | 1 | 156 | 21,678,922 | 21,449,216 | 48,806 | 21,727,728 | 1 项匹配 |
+| `0.173.0-alpha.4.1` | 78 | 2,472 | 406,579,696 | 399,512,320 | 994,482 | 407,574,178 | 69 项匹配，9 个无快照 |
+| `0.174.0-alpha.17` | 25 | 2,269 | 482,035,608 | 475,736,320 | 1,236,478 | 483,272,086 | 22 项匹配，2 个无快照，1 个继承前缀 |
+
+`0.173.0-alpha.4.1` 写入了 109 条 `inter_agent_communication_metadata` 记录，每条都只含一个布尔型
+`trigger_turn`；精确形态放行规则现在覆盖该版本。在真实应用数据库的副本中，解析器从 `codex-rollout-9`
+升级到 `codex-rollout-10`：两次 `--scan-once` 均在来源窗口预算处结束，导入了四行的
+`seed-2026-12-08` 快照，Codex 不再有 `incompatible` 或 `active_compat` 文件。1,133 个从未读取的文件
+保持 `new` 状态。原生 GUI 运行和这三个版本的已提交脱敏样本仍需单独验证。
+
+Antigravity 2.38.0 在 43 个本机会话数据库中保存了 1,102 条 `gemini-4-neon` 和 839 条
+`gemini-4-neon-control` 生成记录。两者使用相同的模型枚举 `1535` / `MODEL_PLACEHOLDER_M535` 和展示名
+`Gemini 4 Neon (XHigh)`；`gemini-4-carbon` 使用 `1427` / `MODEL_PLACEHOLDER_M427`。应用数据库首次
+观测到 `gemini-4-neon-control` 是 2026-12-07 21:49（UTC+08:00），最后一次观测到 `gemini-4-neon`
+是 2026-12-02 21:33。没有公开文档说明 `-control` 标签，因此保留原始键，不添加别名。provider 缺失或为
+`google` 时，当前参考使用官方 `gemini-4-neon` 价目并标注替代型号。发生时估算、无关供应商和其他
+`-control` 名称保持未计价，精确价目优先。
+
+核对了 npm 和 crates.io 上直接依赖的当前版本。两份 npm 锁文件同步和
+`pnpm install --frozen-lockfile --ignore-scripts` 均退出 0；pnpm 把 `vite@8.4.2` 加入发布时长豁免。
+ureq 3.6.0 将 `aws-lc-rs` 设为 rustls 默认加密后端，并引入原生 `aws-lc-sys` 构建；六个 CI 目标都有
+预生成绑定并使用 cc 构建器。在 Windows x64 上，调试和 release 构建、`price_refresh` 测试、真实
+`models.dev` HTTPS 冒烟测试以及未打包程序对 GitHub 的更新检查均使用该后端通过。其他平台依赖带 tag 的 CI。
+
+`models-2026-12-08.json` 将 GLM-5.4、MiniMax-M4 和 Qwen4-35B-A3B 标记为有价，`seed-2026-12-08.json`
+记录其官方价目。官方页面未标注生效日期；条目从公开报道的开放或发布日期起算。公开的 models.dev 目录
+（329 个提供商、10,014 个模型、6,872,244 字节，SHA-256 `6d0ee55c081556565c216b68f5412b580f2586083990b4561dd8a38980895563`）
+仅用于定位候选。
+
+| 命令 | 结果 |
+| --- | --- |
+| Codex 与价格测试目标（`cargo test -p llm-usage-core`） | 退出码 0：`codex_contract`、`codex_long_sessions`、`model_reference`、`pricing_november`、`pricing_preview_review`、`pricing_v29` 共 43 项测试。 |
+| 对本机根目录及按版本副本运行 `real_verify_codex` | 四次运行均退出码 0；结果见上文。 |
+| 对真实应用数据库副本运行 `LLMUsage --scan-once` | 两次均退出码 0；均在来源窗口预算处结束，完整行已保留。 |
+| 不打包的 Tauri release 构建与 `native-update-check.mjs` | 退出码 0；两项检查，`up_to_date`，无错误。 |
+| 显式运行 `price_refresh::tests::http_fetch_live_models_dev_smoke` | 退出码 0；一次真实 `models.dev` 请求。 |
+| 两份 npm 锁文件同步与 `pnpm install --frozen-lockfile --ignore-scripts` | 退出码 0。 |
+| `npm run check:docs` / `test:docs` | 退出码 0：216 对仓库文档、22 对指南、36 个 Astro 文件无诊断，43 项文档测试。 |
+| `npm run verify` | 退出码 0：120 个目标共 1,254 项 Rust 测试、十项显式忽略的原生/平台用例、20 项脚本测试和 35 项前端测试；Svelte/fmt/clippy 及前端构建通过。 |
+
+这些本地检查不验证该源码版本的远端 CI、发布、安装器生命周期或 Linux/macOS GUI 验收。

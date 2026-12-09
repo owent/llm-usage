@@ -43,6 +43,16 @@ ID and gives no serving-snapshot or subscription information. See the
 [Standard prices](https://developers.openai.com/api/docs/pricing#specialized-models)
 and [Clipstral model card](https://docs.mistral.ai/models/mistral-multimodal-embed).
 
+The December 8 catalogue (`models-2026-12-08.json`) and `seed-2026-12-08.json` add
+verified official Standard API rows for GLM-5.4 on [BigModel](https://docs.bigmodel.cn/cn/guide/start/pricing)
+(CNY) and [Z.ai](https://docs.z.ai/guides/overview/pricing) (USD), plus
+[MiniMax-M4](https://platform.minimax.io/docs/guides/pricing-paygo) (USD) and
+[Qwen4-35B-A3B](https://platform.qianwenai.com/docs/developer-guides/getting-started/model-prices)
+(CNY input/output). The official pages give current rates without an effective date, so rows start
+at the publicly reported opening or release dates: GLM-5.4 on December 2, MiniMax-M4 on December 3
+and Qwen4-35B-A3B on December 4. Earlier usage and unlisted cache rates remain unpriced;
+Coding Plan charges stay independent.
+
 <a id="调研范围与方法"></a>
 
 ## Research scope and method
@@ -467,6 +477,13 @@ The separate `seed-2026-11-16-gpt-5.6-luna` snapshot records the [official model
 USD 0.20 input, 0.02 cached input and 1.20 output per million tokens. More than 272,000 input
 tokens selects 2x input and 1.5x output for the full request. Long-context cached input and
 cache-write TTL prices remain unknown where the documentation does not establish them.
+
+For `gemini-4-neon-control` with missing or explicit `google` provider, use the official
+Google `gemini-4-neon` tariff as a labeled current API reference when no exact tariff exists.
+Local Antigravity desktop protobuf records confirm that `gemini-4-neon-control` shares the
+same model enum (`MODEL_PLACEHOLDER_M535` / `1535`) and display label (`Gemini 4 Neon (XHigh)`)
+as `gemini-4-neon`. Preserve raw usage identity, keep occurrence-time billing unpriced,
+reject unrelated providers and do not strip `-control` from other models.
 
 These substitutions affect current references only. Retain raw/canonical usage identity,
 saved occurrence-time estimates and unknown token fields. Expose the actual price model in

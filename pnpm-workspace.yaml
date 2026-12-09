@@ -9,7 +9,7 @@ allowBuilds:
   sharp: true
 minimumReleaseAgeExclude:
   - astro@7.4.14
-  - vite@8.4.1
+  - vite@8.4.1 || 8.4.2
   - katex@0.19.1
   - '@astrojs/internal-helpers@0.13.3'
   - '@astrojs/runtime@0.1.3'

@@ -114,10 +114,13 @@ fn december_catalogue_preserves_exact_routing_ids_and_price_dates() {
         "gpt-6-astra-healthcare",
         "gpt-6.1-sol-healthcare",
         "clipstral",
-        "glm-5.4",
     ] {
         assert!(models.iter().any(|m| m.id == id && !m.pricing_available));
     }
+    for id in ["glm-5.4", "minimax-m4", "qwen4-35b-a3b"] {
+        assert!(models.iter().any(|m| m.id == id && m.pricing_available));
+    }
+    assert_eq!(official_providers("minimax-m4"), &["minimax", "minimax-cn"]);
 
     let (_dir, storage) = temp_storage("december-model-cache");
     let now = ts("2026-12-02T12:00:00Z");
@@ -156,7 +159,7 @@ fn november_23_catalogue_keeps_glm_plan_unpriced_and_applies_official_api_tiers(
         .iter()
         .find(|m| m.id == "glm-5.4")
         .unwrap();
-    assert!(!glm.pricing_available);
+    assert!(glm.pricing_available);
     let (_dir, storage) = temp_storage("nov-23-prices");
     let now = ts("2026-11-23T12:00:00Z");
     storage.ensure_seed_price_snapshot(now).unwrap();
@@ -167,6 +170,67 @@ fn november_23_catalogue_keeps_glm_plan_unpriced_and_applies_official_api_tiers(
     assert_eq!(
         book.estimate_at_time(&glm_event, &EstimateOptions::default()),
         EventEstimate::Unpriced(UnpricedReason::NoPriceRow)
+    );
+    // GLM-5.4 pay-as-you-go rows start 2026-12-02 on BigModel CN (CNY) and Z.ai Global (USD).
+    let dec_now = ts("2026-12-08T12:00:00Z");
+    let mut glm_cn = event("glm-5.4");
+    glm_cn.occurred_at_ms = ts("2026-12-02T00:00:00Z");
+    glm_cn.provider_id = Some("zhipuai".into());
+    let mut cn_opts = EstimateOptions::default();
+    cn_opts
+        .provider_channels
+        .insert("zhipuai".into(), ("cn".into(), "bigmodel".into()));
+    let EventEstimate::Priced(glm_cn_res) = book.estimate_at_time(&glm_cn, &cn_opts) else {
+        panic!("missing GLM-5.4 CN rate on 2026-12-02");
+    };
+    assert_eq!(
+        (glm_cn_res.currency.as_str(), glm_cn_res.total_amount_minor),
+        ("CNY", 3600)
+    );
+
+    let mut glm_global = event("glm-5.4");
+    glm_global.occurred_at_ms = ts("2026-12-02T00:00:00Z");
+    glm_global.provider_id = Some("zai".into());
+    let mut global_opts = EstimateOptions::default();
+    global_opts
+        .provider_channels
+        .insert("zai".into(), ("global".into(), "zai".into()));
+    let EventEstimate::Priced(glm_global_res) = book.estimate_at_time(&glm_global, &global_opts)
+    else {
+        panic!("missing GLM-5.4 global rate on 2026-12-02");
+    };
+    assert_eq!(
+        (
+            glm_global_res.currency.as_str(),
+            glm_global_res.total_amount_minor
+        ),
+        ("USD", 580)
+    );
+
+    let mut minimax = event("minimax-m4");
+    minimax.occurred_at_ms = ts("2026-12-03T00:00:00Z");
+    let EventEstimate::Priced(mm_res) =
+        book.for_model(&minimax)
+            .estimate(&minimax, &EstimateOptions::default(), dec_now)
+    else {
+        panic!("missing MiniMax-M4 standard rate");
+    };
+    assert_eq!(
+        (mm_res.currency.as_str(), mm_res.total_amount_minor),
+        ("USD", 390)
+    );
+
+    let mut qwen35b = event("qwen4-35b-a3b");
+    qwen35b.occurred_at_ms = ts("2026-12-04T00:00:00Z");
+    let EventEstimate::Priced(qw_res) =
+        book.for_model(&qwen35b)
+            .estimate(&qwen35b, &EstimateOptions::default(), dec_now)
+    else {
+        panic!("missing Qwen4-35B-A3B standard rate");
+    };
+    assert_eq!(
+        (qw_res.currency.as_str(), qw_res.total_amount_minor),
+        ("CNY", 280)
     );
     for (model, tokens, amount) in [
         ("gemini-4-neon", 1_000_000, 1800),

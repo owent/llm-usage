@@ -17,7 +17,7 @@ pub fn offline_model_catalog() -> &'static [OfflineModel] {
     }
     static MODELS: std::sync::OnceLock<Vec<OfflineModel>> = std::sync::OnceLock::new();
     MODELS.get_or_init(|| {
-        serde_json::from_str::<Catalog>(include_str!("../prices/models-2026-12-02.json"))
+        serde_json::from_str::<Catalog>(include_str!("../prices/models-2026-12-08.json"))
             .map(|c| c.models)
             .expect("validated bundled model references")
     })
@@ -129,6 +129,14 @@ pub fn reference_price_substitutes<'a>(
     {
         candidates.push("gpt-5.6-luna");
     }
+    // Antigravity desktop records `gemini-4-neon-control` for the same Gemini 4 Neon (XHigh)
+    // model enum (MODEL_PLACEHOLDER_M535 / 1535) with no provider; use official `gemini-4-neon`
+    // standard API rates only as a labeled current reference when no exact tariff exists.
+    if reference_model == "gemini-4-neon-control"
+        && provider.is_none_or(|p| p.trim().is_empty() || p.trim().eq_ignore_ascii_case("google"))
+    {
+        candidates.push("gemini-4-neon");
+    }
     candidates
 }
 
@@ -159,6 +167,8 @@ pub fn official_providers(model: &str) -> &'static [&'static str] {
         &["tencent", "tencent-cloud"]
     } else if model.starts_with("qwen") {
         &["alibaba", "alibaba-cn"]
+    } else if model.starts_with("minimax-") {
+        &["minimax", "minimax-cn"]
     } else {
         &[]
     }

@@ -384,3 +384,70 @@ detail retention, reporting `expired_by_retention` rather than importing them. T
 test now shifts its synthetic OpenCode/Qoder copies together into a recent historical
 window, preserving every token/identity/version field and relative timestamp. Queries
 use that window. Product retention and original fixtures are unchanged.
+
+## Codex paginated continuations, Antigravity control label and December data
+
+Reviewed on 2026-12-08 and 2026-12-09 with Windows x64, Node.js 26.13.1, npm 12.0.2, pnpm 12.26.0 and Rust 1.100.1.
+Disposable probes, per-version file copies, isolated databases and logs are under `build/codex-neon-20261208/`.
+
+Version 0.5.9 reported one incompatible Codex rollout: a paginated `0.174.0-alpha.17` continuation
+whose single turn ended with a client policy error. Its only `token_count` restated the inherited
+`history_base` total of 76,498,702 tokens, and the file held no `token_usage_record`. Reconciliation
+classified that opening snapshot as `snapshot_only` before checking the inherited prefix, so the
+unregistered version failed closed. Parser 10 classifies an unchanged inherited echo without a local
+call as `history_prefix`. Snapshot growth without per-call records still reports `snapshot_only` and
+keeps the compatible-read failure for unregistered versions.
+
+The read-only `real_verify_codex` example scanned the local Codex root into an isolated database:
+150 files (149 complete on the first pass), 10,080 calls, 133 matched and no mismatched
+reconciliation, and no additions on a second scan. Per-version runs on file copies gave the results
+below. In each run, independent sums over unique `response_id` values equal the imported calls and totals.
+
+| Version | Files | Calls | Input | Cache read | Output | Total tokens | Reconciliation |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `0.172.0` | 1 | 156 | 21,678,922 | 21,449,216 | 48,806 | 21,727,728 | 1 matched |
+| `0.173.0-alpha.4.1` | 78 | 2,472 | 406,579,696 | 399,512,320 | 994,482 | 407,574,178 | 69 matched, 9 without snapshots |
+| `0.174.0-alpha.17` | 25 | 2,269 | 482,035,608 | 475,736,320 | 1,236,478 | 483,272,086 | 22 matched, 2 without snapshots, 1 inherited prefix |
+
+`0.173.0-alpha.4.1` wrote 109 `inter_agent_communication_metadata` records, each with only a boolean
+`trigger_turn`; the exact-shape allowance now covers that version. In a copy of the real application
+database the parser moved from `codex-rollout-9` to `codex-rollout-10`: two `--scan-once` runs reached
+the source window budget, imported the four-row `seed-2026-12-08` snapshot and left no `incompatible`
+or `active_compat` Codex file. The 1,133 files that had never been read kept status `new`. Native GUI
+operation and committed redacted samples for the three versions remain separate.
+
+Antigravity 2.38.0 stores 1,102 `gemini-4-neon` and 839 `gemini-4-neon-control` generations in 43
+local conversation databases. Both use model enum `1535` / `MODEL_PLACEHOLDER_M535` and the display
+name `Gemini 4 Neon (XHigh)`; `gemini-4-carbon` uses `1427` / `MODEL_PLACEHOLDER_M427`. The
+application database first observed `gemini-4-neon-control` on 2026-12-07 21:49 (UTC+08:00) and last
+observed `gemini-4-neon` on 2026-12-02 21:33. No public documentation describes the `-control` label,
+so the raw key is kept and no alias is added. With no provider or `google`, the current reference uses
+the official `gemini-4-neon` tariff and labels the substitute. Occurrence-time estimates, unrelated
+providers and other `-control` names stay unpriced, and an exact tariff takes precedence.
+
+npm and crates.io were checked for current direct releases. Both npm lockfile syncs and
+`pnpm install --frozen-lockfile --ignore-scripts` exited 0; pnpm added `vite@8.4.2` to the release-age
+exclusions. ureq 3.6.0 makes `aws-lc-rs` the default rustls provider and adds the native `aws-lc-sys`
+build; all six CI targets have pre-generated bindings and use the cc builder. On Windows x64 the debug
+and release builds, the `price_refresh` tests, the live `models.dev` HTTPS smoke test and the
+unpackaged update check against GitHub passed with that provider. Other platforms rely on tagged CI.
+
+`models-2026-12-08.json` marks GLM-5.4, MiniMax-M4 and Qwen4-35B-A3B as priced, and
+`seed-2026-12-08.json` records their official rates. The official pages state no effective date; rows
+start at the publicly reported opening or release dates. The public models.dev catalog (329 providers,
+10,014 models, 6,872,244 bytes, SHA-256 `6d0ee55c081556565c216b68f5412b580f2586083990b4561dd8a38980895563`)
+located candidates only.
+
+| Command | Result |
+| --- | --- |
+| Codex and pricing test targets (`cargo test -p llm-usage-core`) | Exit 0: 43 tests across `codex_contract`, `codex_long_sessions`, `model_reference`, `pricing_november`, `pricing_preview_review` and `pricing_v29`. |
+| `real_verify_codex` on the local root and per-version copies | Exit 0 for all four runs; results above. |
+| `LLMUsage --scan-once` on a copy of the real application database | Exit 0 twice; each run reached the source window budget and retained complete lines. |
+| Tauri release build without bundling and `native-update-check.mjs` | Exit 0; two checks, `up_to_date`, no error. |
+| Explicit `price_refresh::tests::http_fetch_live_models_dev_smoke` | Exit 0; one live `models.dev` request. |
+| Both npm lockfile syncs and `pnpm install --frozen-lockfile --ignore-scripts` | Exit 0. |
+| `npm run check:docs` / `test:docs` | Exit 0: 216 repository pairs, 22 guide pairs, 36 Astro files without diagnostics and 43 documentation tests. |
+| `npm run verify` | Exit 0: 1,254 Rust tests over 120 targets, ten explicitly ignored native/platform cases, 20 script tests and 35 frontend tests; clean Svelte/fmt/clippy and frontend build. |
+
+These local checks do not establish remote CI, release publication, installer lifecycle or
+Linux/macOS GUI acceptance for this source revision.

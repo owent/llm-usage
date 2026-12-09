@@ -2,7 +2,7 @@
 
 <a id="桌面用量客户端执行计划"></a>
 
-Version: 0.5.9. Release dependencies and offline model data were reviewed on 2026-12-02.
+Version: 0.5.10. Release dependencies and offline model data were reviewed on 2026-12-08.
 Windows 11 x64 remains the first desktop target; Linux/macOS CI is retained.
 
 The documentation deployment is complete, as confirmed by the user. Completed delivery
@@ -270,6 +270,9 @@ Version 0.5.4 adds forced Zed recollection for recent calendar days or exact hou
 Version 0.5.5 counts verified Zed usage and log-matched calls in the hour or day containing the
 interval end.
 Version 0.5.6 recognizes the oh-my-pi 19.4.0 file-change journal without counting it as usage.
+Version 0.5.10 reads a zero-call paginated Codex continuation as an inherited prefix, verifies Codex CLI
+`0.172.0` through `0.174.0-alpha.17`, prices Antigravity's `gemini-4-neon-control` through a labeled
+Gemini 4 Neon reference, and refreshes dependencies and the December 8 offline model data.
 The tag workflow verifies all six platform/architecture packages and
 creates a draft; publish only after matching its source, notes and uploaded package sizes/digests.
 Both public mapping endpoints and real Windows automatic HTTPS refresh/restart were verified
