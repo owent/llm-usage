@@ -111,6 +111,15 @@ ID and gives no serving-snapshot or subscription information. See the
 <a href="https://developers.openai.com/api/docs/changelog#november-2026">OpenAI changelog</a>,
 <a href="https://developers.openai.com/api/docs/pricing#specialized-models">Standard prices</a>
 and <a href="https://docs.mistral.ai/models/mistral-multimodal-embed">Clipstral model card</a>.</p>
+<p>The December 8 catalogue (<code>models-2026-12-08.json</code>) and <code>seed-2026-12-08.json</code> add
+verified official Standard API rows for GLM-5.4 on <a href="https://docs.bigmodel.cn/cn/guide/start/pricing">BigModel</a>
+(CNY) and <a href="https://docs.z.ai/guides/overview/pricing">Z.ai</a> (USD), plus
+<a href="https://platform.minimax.io/docs/guides/pricing-paygo">MiniMax-M4</a> (USD) and
+<a href="https://platform.qianwenai.com/docs/developer-guides/getting-started/model-prices">Qwen4-35B-A3B</a>
+(CNY input/output). The official pages give current rates without an effective date, so rows start
+at the publicly reported opening or release dates: GLM-5.4 on December 2, MiniMax-M4 on December 3
+and Qwen4-35B-A3B on December 4. Earlier usage and unlisted cache rates remain unpriced;
+Coding Plan charges stay independent.</p>
 <p><a id="调研范围与方法"></a></p>
 <h2 id="research-scope-and-method">Research scope and method</h2>
 <p>Prioritize locally observed providers: OpenAI Codex gpt-6-astra/gpt-6-sol; Zhipu GLM omp/pi/zcode
@@ -769,6 +778,12 @@ establish authentication, historical billing policy or an actual zero charge.</p
 USD 0.20 input, 0.02 cached input and 1.20 output per million tokens. More than 272,000 input
 tokens selects 2x input and 1.5x output for the full request. Long-context cached input and
 cache-write TTL prices remain unknown where the documentation does not establish them.</p>
+<p>For <code>gemini-4-neon-control</code> with missing or explicit <code>google</code> provider, use the official
+Google <code>gemini-4-neon</code> tariff as a labeled current API reference when no exact tariff exists.
+Local Antigravity desktop protobuf records confirm that <code>gemini-4-neon-control</code> shares the
+same model enum (<code>MODEL_PLACEHOLDER_M535</code> / <code>1535</code>) and display label (<code>Gemini 4 Neon (XHigh)</code>)
+as <code>gemini-4-neon</code>. Preserve raw usage identity, keep occurrence-time billing unpriced,
+reject unrelated providers and do not strip <code>-control</code> from other models.</p>
 <p>These substitutions affect current references only. Retain raw/canonical usage identity,
 saved occurrence-time estimates and unknown token fields. Expose the actual price model in
 model/day/total and unit-price details. Candidate caches include provider as well as model
