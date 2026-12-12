@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-mq5wbdno><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Agent 接入调研与能力矩阵 | AI 用量看板</title><link rel="canonical" href="https://llm-usage.atframe.work/zh-cn/reference/design/adapters/"/><link rel="alternate" hreflang="en" href="https://llm-usage.atframe.work/reference/design/adapters/"/><link rel="alternate" hreflang="zh-CN" href="https://llm-usage.atframe.work/zh-cn/reference/design/adapters/"/><link rel="alternate" hreflang="x-default" href="https://llm-usage.atframe.work/reference/design/adapters/"/><link rel="sitemap" href="/sitemap-index.xml"/><link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.14"/><meta name="generator" content="Starlight v0.43.2"/><meta property="og:title" content="Agent 接入调研与能力矩阵"/><meta property="og:type" content="article"/><meta property="og:url" content="https://llm-usage.atframe.work/zh-cn/reference/design/adapters/"/><meta property="og:locale" content="zh-CN"/><meta property="og:description" content="Explore AI agent tokens, calls and cache usage."/><meta property="og:site_name" content="AI 用量看板"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Explore AI agent tokens, calls and cache usage."/><meta name="color-scheme" content="light dark"><script type="module" src="/_astro/Head.astro_astro_type_script_index_0_lang.CRxMF9Ma.js"></script><script>
+<!DOCTYPE html><html lang="zh-CN" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-mq5wbdno><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Agent 接入调研与能力矩阵 | AI 用量看板</title><link rel="canonical" href="https://llm-usage.atframe.work/zh-cn/reference/design/adapters/"/><link rel="alternate" hreflang="en" href="https://llm-usage.atframe.work/reference/design/adapters/"/><link rel="alternate" hreflang="zh-CN" href="https://llm-usage.atframe.work/zh-cn/reference/design/adapters/"/><link rel="alternate" hreflang="x-default" href="https://llm-usage.atframe.work/reference/design/adapters/"/><link rel="sitemap" href="/sitemap-index.xml"/><link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.5.1"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="Agent 接入调研与能力矩阵"/><meta property="og:type" content="article"/><meta property="og:url" content="https://llm-usage.atframe.work/zh-cn/reference/design/adapters/"/><meta property="og:locale" content="zh-CN"/><meta property="og:description" content="Explore AI agent tokens, calls and cache usage."/><meta property="og:site_name" content="AI 用量看板"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Explore AI agent tokens, calls and cache usage."/><meta name="color-scheme" content="light dark"><script type="module" src="/_astro/Head.astro_astro_type_script_index_0_lang.CRxMF9Ma.js"></script><script>
   (() => {
     const scheme = matchMedia('(prefers-color-scheme: dark)');
     let choice = 'auto';
@@ -220,7 +220,7 @@ Zed 外部 Provider 实样见 <a href="/zh-cn/reference/evidence/plan-20261007/"
 <tr>
 <td>新版 Kimi Code</td>
 <td>适配器已实现（M4，2026-09-25）：家族共享 kimi_wire.rs；注册表参考版本 protocol_version=1.5；真实核对 13 文件 965 调用 total 116,428,813 与 jq 逐字段相等，重复读取不新增用量；打断步回声缺失以 echo_subset 可见</td>
-<td>usage.record 无稳定 ID ⇒ provider/逐次延迟不入账（如实 unavailable）；1.4 经独立真实样本核验后注册，其他未列版本使用 latest_fallback。官方 2.3.1 wire manifest（提交 684bae9ea6a437f3bae98bba1dcb797a917d500b）标识不产生模型调用的持久状态/控制记录；goal/累计字段不拆成调用，未列类型保留诊断</td>
+<td>usage.record 无稳定 ID ⇒ provider/逐次延迟不入账（如实 unavailable）；1.4 经独立真实样本核验后注册，其他未列版本使用 latest_fallback。官方 2.3.1 wire manifest（提交 684bae9ea6a437f3bae98bba1dcb797a917d500b）标识不产生模型调用的持久状态/控制记录；goal/累计字段不拆成调用，未列类型保留诊断。<a href="https://github.com/MoonshotAI/kimi-code/blob/2c23a7cce15492b98874c4aa4d1d850dec0cfee1/packages/agent-core-v2/docs/wire-manifest.d.ts">后续协议 1.5 清单</a>也将 <code>environment.set_binding</code> 列为状态记录。</td>
 <td>M4 已实施；跨版本待核验，A12</td>
 </tr>
 <tr>
@@ -541,6 +541,9 @@ Zed 外部 Provider 实样见 <a href="/zh-cn/reference/evidence/plan-20261007/"
 按会话/请求 ID 去重。已检查记录没有持久化用量，所有 token 和金额均保持未知。
 <code>qmodel_latest</code> 是可变路由标识，不能作为 Qwen 模型别名；会话 <code>version=2</code> 表示存储格式，
 不能识别每条历史请求的插件版本。</p>
+<p>会话格式 1 的 <code>SESSION_HISTORY_CLEAR</code> 仅在 ID 有效、创建和修改时间有效且相等、
+模式与会话类型均为空字符串、任何角色都没有关联消息时，允许 <code>extra</code> 为空字符串。
+这类控制记录不产生用量观察。无效聊天元数据保留诊断，升级后重新检查旧游标。</p>
 <p>在一致性读取事务内按有类型的 rowid 有界分页，完成一轮后重读可变记录，包括仅写入 WAL 的更新。
 坏记录保留诊断，不阻止其他有效记录或游标推进。重复读取/升级保留首次观察、历史与冲突。
 手工父目录及旧的错误归属空实例须经完整注册表恢复，不清空统计。

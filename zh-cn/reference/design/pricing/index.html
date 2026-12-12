@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-mq5wbdno><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>模型 API 按量价格获取与 token 费用估算方案 | AI 用量看板</title><link rel="canonical" href="https://llm-usage.atframe.work/zh-cn/reference/design/pricing/"/><link rel="alternate" hreflang="en" href="https://llm-usage.atframe.work/reference/design/pricing/"/><link rel="alternate" hreflang="zh-CN" href="https://llm-usage.atframe.work/zh-cn/reference/design/pricing/"/><link rel="alternate" hreflang="x-default" href="https://llm-usage.atframe.work/reference/design/pricing/"/><link rel="sitemap" href="/sitemap-index.xml"/><link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.14"/><meta name="generator" content="Starlight v0.43.2"/><meta property="og:title" content="模型 API 按量价格获取与 token 费用估算方案"/><meta property="og:type" content="article"/><meta property="og:url" content="https://llm-usage.atframe.work/zh-cn/reference/design/pricing/"/><meta property="og:locale" content="zh-CN"/><meta property="og:description" content="Explore AI agent tokens, calls and cache usage."/><meta property="og:site_name" content="AI 用量看板"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Explore AI agent tokens, calls and cache usage."/><meta name="color-scheme" content="light dark"><script type="module" src="/_astro/Head.astro_astro_type_script_index_0_lang.CRxMF9Ma.js"></script><script>
+<!DOCTYPE html><html lang="zh-CN" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-mq5wbdno><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>模型 API 按量价格获取与 token 费用估算方案 | AI 用量看板</title><link rel="canonical" href="https://llm-usage.atframe.work/zh-cn/reference/design/pricing/"/><link rel="alternate" hreflang="en" href="https://llm-usage.atframe.work/reference/design/pricing/"/><link rel="alternate" hreflang="zh-CN" href="https://llm-usage.atframe.work/zh-cn/reference/design/pricing/"/><link rel="alternate" hreflang="x-default" href="https://llm-usage.atframe.work/reference/design/pricing/"/><link rel="sitemap" href="/sitemap-index.xml"/><link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.5.1"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="模型 API 按量价格获取与 token 费用估算方案"/><meta property="og:type" content="article"/><meta property="og:url" content="https://llm-usage.atframe.work/zh-cn/reference/design/pricing/"/><meta property="og:locale" content="zh-CN"/><meta property="og:description" content="Explore AI agent tokens, calls and cache usage."/><meta property="og:site_name" content="AI 用量看板"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Explore AI agent tokens, calls and cache usage."/><meta name="color-scheme" content="light dark"><script type="module" src="/_astro/Head.astro_astro_type_script_index_0_lang.CRxMF9Ma.js"></script><script>
   (() => {
     const scheme = matchMedia('(prefers-color-scheme: dark)');
     let choice = 'auto';
@@ -112,6 +112,17 @@ API 路由 ID 匹配。具体服务快照和订阅费用仍由实际渠道决定
 （CNY 输入/输出）。官方页面只给出当前单价，没有生效日期，因此条目从公开报道的开放或发布日期起算：
 GLM-5.4 为 12 月 2 日，MiniMax-M4 为 12 月 3 日，Qwen4-35B-A3B 为 12 月 4 日。
 此前的用量与未公示的缓存单价保持未计价，Coding Plan 计费仍保持独立。</p>
+<p>12 月 12 日的目录和 <code>seed-2026-12-12.json</code> 收录了
+<a href="https://developers.openai.com/api/docs/models/gpt-6.3-astra">GPT-6.3 Astra</a>，
+从 <a href="https://developers.openai.com/api/docs/changelog#december-2026">12 月 11 日 API 发布日</a>起计价。
+标准输入、缓存读取、输出每百万 token 分别为 8、0.40、40 美元。
+输入超过 272,000 token 时，整次请求分别按 16、0.80、60 美元计算。
+三个新增的 Healthcare 配置和 <a href="https://thinkingmachines.ai/model-card/inkling-2-mini-base/">Inkling 2 Mini Base</a>
+各保留独立 ID，暂未内置价格。</p>
+<p><a href="https://dev.meta.ai/resources/blog/build-with-muse-ember-1-1">Meta 开发者公告</a>和
+<a href="https://research.meta.ai/blog/muse-ember-1-1">研究团队文章</a>对 Muse Ember 1.1 的
+12 月 15 日费率说法不一致。12 月 8 至 14 日的标准输入、缓存读取和输出明确免费，
+15 日保持未计价，16 日起每百万 token 分别为 0.07、0.002、0.35 美元。</p>
 <p><a id="research-scope-and-method"></a></p>
 <h2 id="调研范围与方法">调研范围与方法</h2>
 <p>优先覆盖本机已观测模型的供应商：OpenAI（Codex 的 gpt-6-astra/gpt-6-sol）、
