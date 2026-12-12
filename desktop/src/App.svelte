@@ -8,6 +8,7 @@
   import { api, parseError } from './lib/api';
   import type {
     AppSettings,
+    ClearAllProgressDto,
     CostSummaryDto,
     RefreshStateDto,
     SourceDto,
@@ -34,7 +35,7 @@
   import { checkTelemetry } from './lib/telemetry.svelte';
   import BreakdownTables from './components/BreakdownTables.svelte';
   import SourceList from './components/SourceList.svelte';
-  import SettingsPanel from './components/SettingsPanel.svelte';
+  import SettingsPanel, { type SubTab } from './components/SettingsPanel.svelte';
   import SharePie from './components/SharePie.svelte';
   import WeekdayBar from './components/WeekdayBar.svelte';
   import EventDetails from './components/EventDetails.svelte';
@@ -45,7 +46,14 @@
   type RangeKey = '2' | 'today' | '7' | '30' | '365';
 
   let tab = $state<Tab>('overview');
-  let settingsSection = $state<'general' | 'telemetry'>('general');
+  let settingsSection = $state<SubTab>('general');
+  let clearJob = $state<ClearAllProgressDto | null>(null);
+  let showClearResult = $state(false);
+  const recollecting = $derived(clearJob?.phase === 'cleared' || clearJob?.phase === 'rescan');
+  const viewingRetention = $derived(tab === 'settings' && settingsSection === 'retention');
+  $effect(() => {
+    if (viewingRetention) showClearResult = false;
+  });
   let settingsPanel = $state<SettingsPanel>();
   let navigating = false;
   let settings = $state<AppSettings | null>(null);
@@ -739,7 +747,7 @@
    * Poll every 500 ms during collection and every 10 seconds when idle.
    * Idle status checks detect system/scheduler collection without redrawing charts.
    */
-  const collecting = $derived((refresh?.running ?? false) || pendingManualFinish !== null);
+  const collecting = $derived(recollecting || (refresh?.running ?? false) || pendingManualFinish !== null);
   $effect(() => {
     void collecting;
     const timer = setInterval(() => void pollRefresh(), collecting ? 500 : 10_000);
@@ -797,15 +805,32 @@
     }
   }
 
+  function handleClearProgress(progress: ClearAllProgressDto) {
+    const { phase } = progress;
+    const finished = recollecting && (phase === 'done' || phase === 'failed');
+    clearJob = finished || phase === 'rescan' ? { ...clearJob, ...progress } : progress;
+    showClearResult = finished && !viewingRetention;
+    if (phase === 'cleared' || finished) {
+      void reloadUserData();
+      void pollRefresh();
+    }
+  }
+
   onMount(() => {
     void checkTelemetry();
     let mounted = true;
+    const subscription = api.onClearAllProgress(handleClearProgress);
     void (async () => {
       await Promise.all([loadSettings(), loadUsers(), loadSources(), pollRefresh()]);
       if (mounted) ready = true;
     })();
     const timer = setInterval(() => { clockNow = new Date(); }, 30_000);
-    return () => { mounted = false; ++summarySequence; clearInterval(timer); };
+    return () => {
+      mounted = false;
+      ++summarySequence;
+      clearInterval(timer);
+      void subscription.then(unlisten => unlisten());
+    };
   });
 
   // Today/two-calendar-day ranges select hourly data.
@@ -961,6 +986,15 @@
   </header>
   <BudgetReminder {settings} user={currentUser} />
   <UpdateNotice />
+  {#if showClearResult && clearJob}
+    <div class="clear-result" role="status" class:error={clearJob.phase === 'failed'}>
+      {clearJob.phase === 'failed' ? t('cleanup.clearAllRescanFailed', { message: clearJob.error ?? '' }) : t('cleanup.clearAllRecollected')}
+      <button type="button" onclick={() => {
+        settingsSection = 'retention';
+        tab = 'settings';
+      }}>{t('settings.tab.retention')}</button>
+    </div>
+  {/if}
   <div class="workspace-status" role="status">
     <span class="status-dot" class:busy={collecting || summaryLoading}></span>
     {#if refresh?.last_finished_ms}
@@ -1310,7 +1344,7 @@
     <SourceList {sources} users={userOptions} onchanged={reloadUserData} />
   {:else if tab === 'settings'}
     {#if settings}
-      <SettingsPanel bind:this={settingsPanel} settings={settings} initialSection={settingsSection} collecting={!!refresh?.running} onsaved={onSettingsSaved} ondatachanged={() => void reloadUserData()} />
+      <SettingsPanel bind:this={settingsPanel} bind:clearJob settings={settings} bind:sub={settingsSection} collecting={!!refresh?.running} onsaved={onSettingsSaved} ondatachanged={() => void reloadUserData()} />
     {/if}
   {/if}
 </main>
@@ -1340,6 +1374,7 @@
   .workspace-status span + span + span { margin-left: auto; }
   .status-dot { width: 7px; height: 7px; background: var(--success); border-radius: 50%; }
   .status-dot.busy { background: var(--warning); }
+  .clear-result { margin-top: 12px; font-size: 13px; overflow-wrap: anywhere; }
   .collect-button, .edit-toggle { display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
   .clear-filters { color: var(--accent); border: 0; background: transparent; }
   @media (max-width: 1150px) {

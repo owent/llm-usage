@@ -1,5 +1,9 @@
+<script module lang="ts">
+  export type SubTab = 'general' | 'updates' | 'models' | 'telemetry' | 'retention' | 'costs' | 'system' | 'identity' | 'export' | 'logs';
+</script>
+
 <script lang="ts">
-  import { onMount, onDestroy, tick, untrack } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import { createAutosave, type AutosaveStatus } from '../lib/autosave';
   import TelemetrySetup from './TelemetrySetup.svelte';
   import BudgetSettings from './BudgetSettings.svelte';
@@ -32,8 +36,9 @@
     settings,
     onsaved,
     ondatachanged,
+    clearJob = $bindable(),
     collecting = false,
-    initialSection = 'general',
+    sub = $bindable(),
   }: {
     settings: AppSettings;
     onsaved: (next: AppSettings) => void;
@@ -41,14 +46,11 @@
     ondatachanged?: () => void;
     /** Parent-polled refresh_status collection state disables clear-all while collection runs. */
     collecting?: boolean;
-    initialSection?: 'general' | 'telemetry';
+    clearJob: ClearAllProgressDto | null;
+    sub: SubTab;
   } = $props();
 
-  type SubTab = 'general' | 'updates' | 'models' | 'telemetry' | 'retention' | 'costs' | 'system' | 'identity' | 'export' | 'logs';
   type RetentionField = 'events' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly';
-
-  let sub = $state<SubTab>('general');
-  $effect(() => { sub = initialSection; });
 
   // svelte-ignore state_referenced_locally
   // Keep the draft while saving; parent acknowledgements must not overwrite newer edits.
@@ -151,14 +153,19 @@
 
   // Clear all and recollect, with confirmation, background progress and results.
   let clearAllOpen = $state(false);
-  let clearAllBusy = $state(false);
-  let clearAllMessage = $state('');
+  const clearAllPhase = $derived(clearJob?.phase ?? '');
+  const clearAllBusy = $derived(['waiting', 'backup', 'clearing', 'cleared', 'rescan'].includes(clearAllPhase));
   let clearAllError = $state('');
-  /** Background task stage; empty means inactive; labels use cleanup.clearAllPhase.<phase>. */
-  let clearAllPhase = $state('');
-  /** cleared supplies per-table counts/backup path, summarized when done. */
-  let clearAllCleared = $state<Record<string, number> | null>(null);
-  let clearAllBackupPath = $state<string | null>(null);
+  const rescanError = $derived(clearJob?.phase === 'failed' && clearJob.cleared
+    ? t('cleanup.clearAllRescanFailed', { message: clearJob.error ?? '' }) : '');
+  const clearAllMessage = $derived.by(() => {
+    if (clearJob?.phase === 'cancelled') return t('cleanup.cancelled');
+    if (!clearJob?.cleared) return '';
+    const summary = t('cleanup.clearAllDone', { detail: clearAllDetail(clearJob.cleared) });
+    const backup = clearJob.backup ? t('cleanup.clearAllBackupAt', { path: clearJob.backup }) : '';
+    const completed = clearJob.phase === 'done' ? t('cleanup.clearAllRecollected') : '';
+    return [summary, backup, completed].filter(Boolean).join(' ');
+  });
   /** Load clear-all preview on opening; missing disk sources cannot be recollected after clearing. */
   let clearPreview = $state<ClearAllPreviewDto | null>(null);
 
@@ -166,55 +173,20 @@
     if (!cleaning && !clearAllBusy) cancelPending = false;
   });
 
-  onMount(() => {
-    let unlisten: (() => void) | null = null;
-    // Background stages update confirmation progress; done/failed finish the operation.
-    const handleProgress = (p: ClearAllProgressDto) => {
-      if (p.phase === 'cancelled') {
-        clearAllPhase = '';
-        clearAllBusy = false;
-        clearAllOpen = false;
-        clearAllMessage = t('cleanup.cancelled');
-        return;
-      }
-      if (p.phase === 'failed') {
-        const errorKey = clearAllPhase === 'rescan' ? 'cleanup.clearAllRescanFailed' : 'cleanup.failed';
-        clearAllPhase = '';
-        clearAllBusy = false;
-        clearAllError = t(errorKey, { message: p.error ?? '' });
-        return;
-      }
-      if (p.phase === 'cleared') {
-        clearAllCleared = p.cleared ?? null;
-        clearAllBackupPath = p.backup ?? null;
-        // Update storage/UI immediately after clearing, then refresh again when recollection finishes.
-        void loadStats();
-        ondatachanged?.();
-      }
-      if (p.phase === 'done') {
-        clearAllPhase = '';
-        clearAllBusy = false;
-        clearAllMessage = t('cleanup.clearAllDone', {
-          detail: clearAllDetail(clearAllCleared ?? {}),
-        });
-        if (clearAllBackupPath) {
-          clearAllMessage = `${clearAllMessage} ${t('cleanup.clearAllBackupAt', { path: clearAllBackupPath })}`;
-        }
-        clearAllMessage = `${clearAllMessage} ${t('cleanup.clearAllRecollected')}`;
-        // Reflect clearing/recollection results; parent completion polling also refreshes data.
-        void loadStats();
-        ondatachanged?.();
-        clearAllOpen = false;
-        return;
-      }
-      clearAllPhase = p.phase;
-    };
-    void api.onClearAllProgress(handleProgress).then((f) => (unlisten = f));
-    return () => {
-      unlisten?.();
-      stopRefreshPoll();
-    };
+  $effect(() => {
+    const job = clearJob;
+    if (!job) return;
+    if (job.cleared || ['rescan', 'done', 'cancelled'].includes(job.phase)) {
+      clearAllOpen = false;
+      clearAllError = '';
+    } else if (job.phase === 'failed') {
+      clearAllError = t('cleanup.failed', { message: job.error ?? '' });
+    }
+    if (job.phase === 'cleared' || job.phase === 'done' || (job.phase === 'failed' && job.cleared)) {
+      void loadStats();
+    }
   });
+  onDestroy(stopRefreshPoll);
 
   // Historical ZCode DB backfill note: recovery of missing rolling-window source files.
 
@@ -960,7 +932,6 @@
   }
 
   function openClearAll() {
-    clearAllMessage = '';
     clearAllError = '';
     clearAllOpen = true;
     // A failed optional preview still opens confirmation, without a missing-file warning.
@@ -975,21 +946,16 @@
    * The command returns immediately while a worker backs up, clears and recollects.
    * clear-all-progress updates confirmation; collection percentage appears in the header. */
   async function confirmClearAll() {
-    clearAllBusy = true;
     clearAllError = '';
-    clearAllMessage = '';
-    clearAllCleared = null;
-    clearAllBackupPath = null;
-    clearAllPhase = 'waiting';
+    clearJob = { phase: 'waiting' };
     try {
-      const r = await api.clearAllData();
-      if (!r.started) {
-        // An existing task keeps this confirmation subscribed to its stage events.
-        return;
+      const result = await api.clearAllData();
+      if (!result.started && clearJob?.phase === 'waiting') {
+        clearJob = null;
+        clearAllError = t('cleanup.running');
       }
     } catch (e) {
-      clearAllPhase = '';
-      clearAllBusy = false;
+      clearJob = null;
       clearAllError = t('cleanup.failed', { message: parseError(e) });
     }
   }
@@ -1310,7 +1276,10 @@
             <span class="hint">{t('cleanup.clearAllConfirm')}</span>
           </div>
           {#if clearAllMessage}<p class="ok">{clearAllMessage}</p>{/if}
-          {#if clearAllError}<p class="bad">{clearAllError}</p>{/if}
+          {#if clearAllPhase === 'cleared' || clearAllPhase === 'rescan'}
+            <p class="hint" role="status">{t(`cleanup.clearAllPhase.${clearAllPhase}`)}</p>
+          {/if}
+          {#if rescanError || clearAllError}<p class="bad" role="alert">{rescanError || clearAllError}</p>{/if}
         </section>
         <p class="hint">{t('settings.archives.hint')}</p>
       {:else if sub === 'costs'}

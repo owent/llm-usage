@@ -1,7 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { root, route, rewriteLinks, pairedAnchors, referenceBody, bilingualDocument, documentationId } from '../scripts/content.mjs';
+
+test('both adapter guides count the current Codex registry by implementation', async () => {
+  const read = path => readFile(resolve(root, path), 'utf8');
+  const source = await read('desktop/src-tauri/crates/core/src/adapters/codex/versions/mod.rs');
+  const registry = source.split('pub const VERIFIED_VERSION_IMPLS:')[1].split('];')[0];
+  const entries = [...registry.matchAll(/\("([^"]+)",\s*"(rollout_legacy|rollout_v1)"\)/g)];
+  assert.ok(entries.length > 0);
+  assert.equal(new Set(entries.map(entry => entry[1])).size, entries.length);
+  const legacy = entries.filter(entry => entry[2] === 'rollout_legacy').length;
+  const modern = entries.length - legacy;
+  const file = 'docs/design/desktop-usage/adapters.md';
+  assert.ok((await read(file)).includes(`contains ${legacy} legacy and ${modern} modern versions`));
+  assert.ok((await read('docs/zh-CN/' + file)).includes(`现有 ${legacy} 个旧格式和 ${modern} 个新格式版本`));
+});
 
 test('bilingual publication includes guides and designs without translating agent skills or execution plans', () => {
   for (const key of ['README.md', 'desktop/assets/README.md', 'docs/design/documentation-site.md', 'docs/design/desktop-usage/architecture.md', 'docs/design/desktop-usage/validation.md', 'docs/validation/desktop-usage/current-acceptance.md', 'desktop/src-tauri/crates/core/tests/fixtures/codex/README.md', 'previous-draft/README.md']) assert.equal(bilingualDocument(key), true, key);

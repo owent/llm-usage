@@ -36,7 +36,8 @@ Zed 外部 Provider 实样见 [本轮记录](../../validation/desktop-usage/plan
 预期结构完整且有效时，无须显示兼容警告。
 不能仅因版本未收录就设为 unsupported_format，也不能把兼容尝试成功写成逐版本验证通过。
 
-Codex 精确注册表现有 26 个旧格式和 12 个新格式版本。0.3.2 补充四个独立核对的
+[Codex 版本注册表](../../../../../desktop/src-tauri/crates/core/src/adapters/codex/versions/mod.rs)
+现有 27 个旧格式和 16 个新格式版本。0.3.2 补充四个独立核对的
 新格式版本及 27 个 Kilo 会话版本，每个版本均有原生脱敏样本和独立计算的期望值，
 详见[版本核验与恢复](../../validation/desktop-usage/release-032.md)。
 下表原有的 21 个 Codex 旧格式映射仍是历史依据，详见[0.3.0 样本](../../validation/desktop-usage/release-030.md)。

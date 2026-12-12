@@ -45,7 +45,8 @@ expected structure needs no compatibility warning. Unregistered
 versions alone cannot become unsupported_format; successful compatibility reading does not
 verify each version.
 
-The exact Codex registry contains 26 legacy and 12 modern versions. Version 0.3.2 adds
+The [Codex version registry](../../../desktop/src-tauri/crates/core/src/adapters/codex/versions/mod.rs)
+contains 27 legacy and 16 modern versions. Version 0.3.2 adds
 four independently checked modern versions and 27 Kilo session versions, each backed by
 native redacted samples and calculated expectations; see [version checks and recovery](../../validation/desktop-usage/release-032.md).
 The table's original 21 legacy Codex mappings remain historical evidence;

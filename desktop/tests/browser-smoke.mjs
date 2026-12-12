@@ -264,13 +264,18 @@ await page.addInitScript(() => {
     if(cmd==='set_source_enabled') return;
     if(cmd==='clear_all_preview') return {event_count:42, missing_files:1, total_files:7};
     if(cmd==='clear_all_data') {
-      // Fake-clock job phases: waiting→backup→clearing→cleared→rescan→done.
+      // The worker can fail before or after committing the deletion.
       emitLater('clear-all-progress', {phase:'waiting'}, 0);
       emitLater('clear-all-progress', {phase:'backup'}, 200);
+      if (window.clearFailure === 'backup') {
+        emitLater('clear-all-progress', {phase:'failed',error:'backup failed'}, 400);
+        return {started:true};
+      }
       emitLater('clear-all-progress', {phase:'clearing'}, 600);
-      emitLater('clear-all-progress', {phase:'cleared', cleared:{usage_events:42, diagnostics:3}, data_revision:6, backup:null}, 1000);
+      emitLater('clear-all-progress', {phase:'cleared', cleared:{usage_events:42, diagnostics:3}, data_revision:6, backup:window.clearFailure ? 'backups/test.sqlite' : null}, 1000);
       emitLater('clear-all-progress', {phase:'rescan'}, 1100);
-      emitLater('clear-all-progress', {phase:'done', rescan_started:true}, 1700);
+      emitLater('clear-all-progress', window.clearFailure === 'rescan'
+        ? {phase:'failed', error:'held record'} : {phase:'done', rescan_started:true}, window.clearFailure === 'rescan' ? 61000 : 1700);
       return {started:true};
     }
     throw new Error(`Unhandled command ${cmd}`);
@@ -1010,8 +1015,7 @@ for (const locale of ['ja','es','zh-TW','ko','fr','de','pt-BR','ru','en','zh-CN'
     await page.setViewportSize({width:1440,height:1100});
   }
 }
-// Clear-all confirmation shows missing-file warnings and phase progress;
-// done closes it automatically and shows the cleared summary.
+// Recollection continues after the confirmation closes and survives navigation.
 await page.getByRole('button', { name: '归档保留', exact: true }).click();
 await page.getByRole('button', { name: '清理全部数据并重新采集', exact: true }).click();
 await page.clock.runFor(300);
@@ -1021,11 +1025,47 @@ assert.match(await page.locator('.dialog').getByRole('status').textContent(), /�
 await page.clock.runFor(700);
 assert.match(await page.locator('.dialog').getByRole('status').textContent(), /正在清理数据/, 'phase text advances from events');
 await page.clock.runFor(450);
-assert.match(await page.locator('.dialog').getByRole('status').textContent(), /正在全量重新采集/, 'clear-all stays busy during recollection');
+assert.equal(await page.locator('.dialog').count(), 0, 'the committed clear releases the modal');
+assert.equal(await page.getByRole('status').filter({hasText:'正在全量重新采集'}).count(),1);
+assert.equal(await page.getByText('全部重新采集完成。',{exact:false}).count(),0);
+assert.ok(await page.locator('.clear-all-row .danger.solid').last().isDisabled());
 await page.clock.runFor(750);
 assert.equal(await page.locator('.dialog').count(), 0, 'dialog closes when the background job finishes');
 assert.match(await page.locator('.ok').filter({ hasText: '已清理' }).first().textContent(), /已清理：/, 'cleared counts are summarized');
 assert.match(await page.locator('.ok').filter({ hasText: '已清理' }).first().textContent(), /全部重新采集完成/, 'only the finished job reports completion');
+const confirmClear = async (failure) => {
+  await page.evaluate(value => { window.clearFailure = value; }, failure);
+  await page.getByRole('button', {name:'清理全部数据并重新采集', exact:true}).click();
+  await page.locator('.dialog').getByRole('button', {name:'清理全部数据并重新采集'}).click();
+};
+await confirmClear('rescan');
+await page.clock.runFor(1200);
+assert.equal(await page.locator('.dialog').count(),0);
+await page.getByRole('navigation').first().getByRole('button',{name:'总览',exact:true}).click();
+await page.clock.runFor(31000);
+assert.ok(await page.locator('.collect-button').isDisabled());
+await page.clock.runFor(30000);
+assert.match(await page.locator('.clear-result').innerText(),/重新采集未完成.*held record/);
+await page.locator('.clear-result button').click();
+const cleared = page.locator('.ok').filter({hasText:'已清理'});
+assert.match(await cleared.innerText(), /明细事件 42.*3.*backups\/test.sqlite/);
+assert.doesNotMatch(await cleared.innerText(), /全部重新采集完成/);
+assert.match(await page.getByRole('alert').filter({hasText:'held record'}).innerText(),/重新采集未完成/);
+assert.equal(await page.locator('.dialog').count(),0);
+await confirmClear('late-success');
+await page.clock.runFor(1100);
+await page.locator('[data-settings-section="general"]').click();
+await page.clock.runFor(1000);
+assert.match(await page.locator('.clear-result').innerText(), /全部重新采集完成/);
+await page.locator('.clear-result button').click();
+assert.match(await cleared.innerText(), /backups\/test.sqlite.*全部重新采集完成/);
+assert.equal(await page.getByText(/held record/).count(),0);
+await confirmClear('backup');
+await page.clock.runFor(500);
+assert.match(await page.locator('.dialog').innerText(),/backup failed/);
+assert.doesNotMatch(await page.locator('.dialog').innerText(),/重新采集未完成/);
+assert.equal(await cleared.count(),0);
+await page.keyboard.press('Escape');
 await page.getByRole('navigation').first().getByRole('button',{name:'总览',exact:true}).click();
 await page.setViewportSize({width:760,height:1000});
 await page.evaluate(()=>{window.singleChartPeriod=true;});
