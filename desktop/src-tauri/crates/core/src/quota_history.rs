@@ -11,6 +11,8 @@ use crate::error::CoreError;
 use crate::storage::Storage;
 use rusqlite::OptionalExtension;
 
+pub(crate) const UNAVAILABLE: &str = "unavailable";
+
 /// One normalized quota observation, independent of Agent.
 #[derive(Debug, Clone, PartialEq)]
 pub struct QuotaObservation {
@@ -20,7 +22,7 @@ pub struct QuotaObservation {
     pub agent: String,
     /// Quota identifier, such as "premium_interactions".
     pub quota_id: String,
-    /// Quota kind: rate_limit / credits / balance / subscription_window.
+    /// Quota kind or an unavailable marker with no amounts.
     pub kind: String,
     /// Source unit: requests / credits / tokens / usd_minor, among others.
     pub unit: String,
@@ -166,22 +168,19 @@ pub fn record(
     Ok(inserted)
 }
 
-/// Latest row per (agent, quota_id); agent=None selects all Agents.
+/// Select the latest row per (agent, quota_id) before hiding unavailable quotas.
 pub fn latest(storage: &Storage, agent: Option<&str>) -> Result<Vec<QuotaLatest>, CoreError> {
-    let mut sql = String::from(
+    let mut stmt = storage.conn().prepare(
         "SELECT h.agent, h.quota_id, h.kind, h.unit, h.limit_value, h.used, h.remaining,
                 h.percent_remaining, h.locality_verified, h.observed_at_ms
          FROM quota_history h
          JOIN (SELECT agent, quota_id, MAX(observed_at_ms) m FROM quota_history
                GROUP BY agent, quota_id) x
-           ON x.agent=h.agent AND x.quota_id=h.quota_id AND x.m=h.observed_at_ms",
-    );
-    if agent.is_some() {
-        sql.push_str(" WHERE h.agent=?1");
-    }
-    sql.push_str(" ORDER BY h.agent, h.quota_id");
-    let mut stmt = storage.conn().prepare(&sql)?;
-    let map = |r: &rusqlite::Row<'_>| {
+           ON x.agent=h.agent AND x.quota_id=h.quota_id AND x.m=h.observed_at_ms
+         WHERE h.kind<>?1 AND (?2 IS NULL OR h.agent=?2)
+         ORDER BY h.agent, h.quota_id",
+    )?;
+    let rows = stmt.query_map(rusqlite::params![UNAVAILABLE, agent], |r| {
         Ok(QuotaLatest {
             agent: r.get(0)?,
             quota_id: r.get(1)?,
@@ -194,15 +193,11 @@ pub fn latest(storage: &Storage, agent: Option<&str>) -> Result<Vec<QuotaLatest>
             locality_verified: r.get::<_, i64>(8)? != 0,
             observed_at_ms: r.get(9)?,
         })
-    };
-    let rows: Result<Vec<QuotaLatest>, rusqlite::Error> = match agent {
-        Some(a) => stmt.query_map(rusqlite::params![a], map)?.collect(),
-        None => stmt.query_map([], map)?.collect(),
-    };
-    Ok(rows?)
+    })?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
-/// Daily trend for (agent, quota_id), selecting the last observation of each local day.
+/// Keep the last measurement of each local day even if the quota later became unavailable.
 pub fn daily_series(
     storage: &Storage,
     agent: &str,
@@ -212,9 +207,9 @@ pub fn daily_series(
     let calendar = Calendar::new(timezone)?;
     let mut stmt = storage.conn().prepare(
         "SELECT observed_at_ms, used, remaining, limit_value FROM quota_history
-         WHERE agent=?1 AND quota_id=?2 ORDER BY observed_at_ms",
+         WHERE agent=?1 AND quota_id=?2 AND kind<>?3 ORDER BY observed_at_ms",
     )?;
-    let rows = stmt.query_map(rusqlite::params![agent, quota_id], |r| {
+    let rows = stmt.query_map(rusqlite::params![agent, quota_id, UNAVAILABLE], |r| {
         Ok((
             r.get::<_, i64>(0)?,
             r.get::<_, Option<i64>>(1)?,

@@ -33407,7 +33407,7 @@
       ]
     },
     "desktop/src-tauri/crates/core/src/copilot_quota.rs": {
-      "codeHash": "ffbaae5005b9ea75ad312041c91a9dfad498686abb1f1a3e1c8a3fe5f125b1be",
+      "codeHash": "ca0ec02ac2bd75b63e299f41d620af25d9699901c4f128e08abaebeca702c1cf",
       "comments": [
         {
           "id": "a8a236efd4b09d93",
@@ -33523,182 +33523,182 @@
         },
         {
           "id": "cf25f2fca8f2552d",
-          "line": 24,
+          "line": 25,
           "kind": "line",
           "en": "/// Billing-window allowance; zero is an unlimited placeholder.",
           "zh": "/// 本计费周期配额上限（0 表示无上限占位）。"
         },
         {
           "id": "b73c6ed4d7861ebc",
-          "line": 26,
+          "line": 27,
           "kind": "line",
           "en": "/// Remaining allowance in milli-requests; missing/inexact values stay unknown.",
           "zh": "/// 剩余额度，千分之一请求；缺失/不可精确映射为未知。"
         },
         {
           "id": "ec18ed79d73bebd4",
-          "line": 28,
+          "line": 29,
           "kind": "line",
           "en": "/// Used = allowance - remaining only for a positive, non-unlimited allowance.",
           "zh": "/// 已用额度 = entitlement − remaining（有上限且非 unlimited 时才有意义）。"
         },
         {
           "id": "2b01523225e9daab",
-          "line": 30,
+          "line": 31,
           "kind": "line",
           "en": "/// Native remaining percentage.",
           "zh": "/// 剩余百分比（服务端原值）。"
         },
         {
           "id": "5f7dbf611c6fe3df",
-          "line": 32,
+          "line": 33,
           "kind": "line",
           "en": "/// Unlimited flag; chat/completions are usually unlimited and have no derived used count.",
           "zh": "/// 是否无上限（chat/completions 通常 true：不计入已用）。"
         },
         {
           "id": "314fd71b1f0c58f7",
-          "line": 34,
+          "line": 35,
           "kind": "line",
           "en": "/// Service snapshot timestamp from timestamp_utc, in milliseconds.",
           "zh": "/// 快照观测时刻（来自 timestamp_utc，毫秒）。"
         },
         {
           "id": "673ad5261e7caf21",
-          "line": 38,
+          "line": 39,
           "kind": "line",
           "en": "/// Parsed account plan label and quota snapshots.",
           "zh": "/// 解析结果：账户计划标识 + 各额度快照。"
         },
         {
           "id": "5dba90416fef581a",
-          "line": 45,
+          "line": 46,
           "kind": "line",
           "en": "/// Strip comment lines before parsing copilot-user-cache.json.",
           "zh": "/// 解析 `copilot-user-cache.json` 文本（先剥离 `//` 注释行再按 JSON 解析）。"
         },
         {
           "id": "820d5be981053ab7",
-          "line": 47,
+          "line": 48,
           "kind": "line",
           "en": "// Remove lines starting with // after whitespace, preserving the JSON body.",
           "zh": "// 删除去除前导空白后以 // 开头的注释行，保留 JSON 正文。"
         },
         {
           "id": "b4da8c90674a4f91",
-          "line": 56,
+          "line": 57,
           "kind": "line",
           "en": "// Select the greatest retrievedAt; missing timestamps sort before known timestamps.",
           "zh": "// 选择 retrievedAt 最大的条目；缺失时间戳排在已知时间戳之前。"
         },
         {
           "id": "312207a9b0e29bd2",
-          "line": 75,
+          "line": 76,
           "kind": "line",
           "en": "// Emit quota IDs in stable lexical order.",
           "zh": "// 按 quota_id 字典序稳定输出。"
         },
         {
-          "id": "38b1e90748eefccf",
-          "line": 81,
+          "id": "4e04143768fb39fe",
+          "line": 88,
           "kind": "line",
-          "en": "// has_quota=false means this account lacks the quota; skip it.",
-          "zh": "// has_quota=false 表示该额度对本账户不适用：跳过。"
+          "en": "// An explicit loss of entitlement supersedes older snapshots without reporting zero usage.",
+          "zh": "// 明确无额度的状态优先于旧快照，不将用量记为零。"
         },
         {
           "id": "169c8d5682ff3113",
-          "line": 89,
+          "line": 98,
           "kind": "line",
           "en": "// Preserve fractional premium requests as integer milli-requests without whole-request rounding.",
           "zh": "// premium 额度可为小数；用千分之一请求的整数存储，禁止取整。"
         },
         {
           "id": "d7ab7f8e0c151f3a",
-          "line": 110,
+          "line": 119,
           "kind": "line",
           "en": "// Derive used only for a positive limited allowance; otherwise leave it unknown.",
           "zh": "// 已用仅在有正上限且非 unlimited 时可派生（配额语义）；否则未知不补零。"
         },
         {
           "id": "5719b56883172b10",
-          "line": 146,
+          "line": 151,
           "kind": "line",
           "en": "/// Resolve platform cache paths with COPILOT_CACHE_HOME override.",
           "zh": "/// 解析缓存文件默认路径（平台 cache 目录；COPILOT_CACHE_HOME 覆盖）。"
         },
         {
           "id": "25aa29e705411164",
-          "line": 147,
+          "line": 152,
           "kind": "line",
           "en": "/// Accept an explicit environment map for isolated tests, without process-environment reads.",
           "zh": "/// 传入显式 env map 便于测试，不直接读进程环境。"
         },
         {
           "id": "9b42393753da0286",
-          "line": 174,
+          "line": 179,
           "kind": "line",
           "en": "// Linux/other platforms prefer XDG_CACHE_HOME, then ~/.cache.",
           "zh": "// Linux / 其他：XDG_CACHE_HOME 优先，否则 ~/.cache。"
         },
         {
           "id": "9a0fc095616332b2",
-          "line": 184,
+          "line": 189,
           "kind": "line",
           "en": "/// Read the local cache; missing/unparseable files return None.",
           "zh": "/// 读取并解析本机 Copilot 额度缓存（文件缺失/不可解析返回 None）。"
         },
         {
           "id": "51a19f8d9748a34c",
-          "line": 204,
+          "line": 209,
           "kind": "line",
           "en": "// Map to Agent-independent quota_history.",
           "zh": "// ---- 归一到通用额度时序（agent 无关 quota_history）----"
         },
         {
           "id": "8e0da011378e39f7",
-          "line": 210,
+          "line": 215,
           "kind": "line",
           "en": "/// Agent name used in statistics.",
           "zh": "/// 统计 Agent 名。"
         },
         {
           "id": "82d5d265ff83569f",
-          "line": 213,
+          "line": 218,
           "kind": "line",
           "en": "/// Map parsed snapshots to generic QuotaObservation.",
           "zh": "/// 把解析出的额度快照映射为通用 [`QuotaObservation`]。"
         },
         {
-          "id": "fe76df6738119605",
-          "line": 214,
+          "id": "2ad271e56d0ba491",
+          "line": 219,
           "kind": "line",
-          "en": "/// Include positive limited quotas such as premium_interactions;",
-          "zh": "/// 仅纳入有真实上限且非 unlimited 的额度（premium_interactions）："
+          "en": "/// Record limited premium requests and explicit loss of entitlement.",
+          "zh": "/// 记录有上限的 premium 请求额度和明确的无额度状态。"
         },
         {
-          "id": "2e40ec4ed91fcb91",
-          "line": 215,
+          "id": "f57640ba23cbaa87",
+          "line": 220,
           "kind": "line",
-          "en": "/// account quotas span devices, so locality_verified=false; retain request units rather than tokens.",
-          "zh": "/// 账户级请求配额（所有设备共享 ⇒ locality_verified=false），按请求计数、非 token。"
+          "en": "/// Account quotas span devices, so locality_verified=false. Keep the original request units.",
+          "zh": "/// 账户额度由多台设备共享，因此 locality_verified=false。保留原始请求计量单位。"
         },
         {
           "id": "ac23331828154aa8",
-          "line": 238,
+          "line": 248,
           "kind": "line",
           "en": "// An account quota does not establish local-device usage; locality_verified=false.",
           "zh": "// 账户级配额跨设备共享，不可证明属于本机：locality_verified=false。"
         },
         {
           "id": "4f5c20cc5b1f7cf3",
-          "line": 248,
+          "line": 258,
           "kind": "line",
           "en": "/// Read and store local-cache observations in quota_history; return the number recorded.",
           "zh": "/// 便捷：从本机缓存读取并记录到通用 quota_history；返回记录的额度条数。"
         },
         {
           "id": "31bbc9cd84dad1b2",
-          "line": 301,
+          "line": 311,
           "kind": "line",
           "en": "// Parse timestamp_utc with its -07:00 offset into UTC milliseconds.",
           "zh": "// timestamp_utc -07:00 → UTC 毫秒。"
@@ -38019,7 +38019,7 @@
       ]
     },
     "desktop/src-tauri/crates/core/src/quota_history.rs": {
-      "codeHash": "d0599b0a22893942b2e6245cfb6f6aec1f971472b9f0b98ad6966a0bd03c5249",
+      "codeHash": "393ae2f55efbe5f81edc87321af459a9564ce4665761c9f8449824dfe387145f",
       "comments": [
         {
           "id": "c34260e59888edcf",
@@ -38054,7 +38054,7 @@
           "line": 5,
           "kind": "line",
           "en": "//! display independently and never convert requests/credits into usage tokens (data-contract).",
-          "zh": "//! 独立展示、绝不折算成 token（data-contract：额度独立）。Copilot premium"
+          "zh": "//! 独立展示，绝不将请求或积分折算成用量 token（见 data-contract）。"
         },
         {
           "id": "d7fef87e9b6f1596",
@@ -38072,126 +38072,126 @@
         },
         {
           "id": "64f993bf42758cb7",
-          "line": 14,
+          "line": 16,
           "kind": "line",
           "en": "/// One normalized quota observation, independent of Agent.",
           "zh": "/// 一次额度观测（归一化，agent 无关）。"
         },
         {
           "id": "a160eb0c3a6c9a28",
-          "line": 17,
+          "line": 19,
           "kind": "line",
           "en": "/// Source snapshot time; use collection time only when absent.",
           "zh": "/// 来源快照时刻；缺失时才使用本次观察时间。"
         },
         {
           "id": "5870c13c695227b8",
-          "line": 19,
+          "line": 21,
           "kind": "line",
           "en": "/// Statistics Agent name, such as \"copilot\".",
           "zh": "/// 统计 Agent 名（如 \"copilot\"）。"
         },
         {
           "id": "3cefabb64009633b",
-          "line": 21,
+          "line": 23,
           "kind": "line",
           "en": "/// Quota identifier, such as \"premium_interactions\".",
           "zh": "/// 额度标识（如 \"premium_interactions\"）。"
         },
         {
-          "id": "9e4b8bca9525635e",
-          "line": 23,
+          "id": "43d5ce6891aee098",
+          "line": 25,
           "kind": "line",
-          "en": "/// Quota kind: rate_limit / credits / balance / subscription_window.",
-          "zh": "/// 额度类别为 rate_limit / credits / balance / subscription_window。"
+          "en": "/// Quota kind or an unavailable marker with no amounts.",
+          "zh": "/// 额度类型，或不含数值的无额度标记。"
         },
         {
           "id": "45798f7ad7e78430",
-          "line": 25,
+          "line": 27,
           "kind": "line",
           "en": "/// Source unit: requests / credits / tokens / usd_minor, among others.",
           "zh": "/// 来源单位可为 requests / credits / tokens / usd_minor 等。"
         },
         {
           "id": "beae2cb741f407ea",
-          "line": 27,
+          "line": 29,
           "kind": "line",
           "en": "/// Period limit; None means unlimited or unknown.",
           "zh": "/// 周期上限（None = 无上限/未知）。"
         },
         {
           "id": "60917377c8802b38",
-          "line": 29,
+          "line": 31,
           "kind": "line",
           "en": "/// Used amount; None is unknown, without substituting zero.",
           "zh": "/// 已用（None = 未知，不补零）。"
         },
         {
           "id": "2244a700dcd0794e",
-          "line": 31,
+          "line": 33,
           "kind": "line",
           "en": "/// Remaining amount; None is unknown.",
           "zh": "/// 剩余（None = 未知）。"
         },
         {
           "id": "0e804fdc6f00ae91",
-          "line": 36,
+          "line": 38,
           "kind": "line",
           "en": "/// True only for verified local usage; account-wide cross-device totals use false.",
           "zh": "/// 仅在可证明属于本机使用时 true；账户总额跨设备共享 ⇒ false。"
         },
         {
           "id": "20819593da4f7a86",
-          "line": 41,
+          "line": 43,
           "kind": "line",
           "en": "/// Latest quota row per (agent, quota_id), for the overview.",
           "zh": "/// 最新额度（每 (agent, quota_id) 一行，供总览展示）。"
         },
         {
           "id": "70e26eb08da58724",
-          "line": 56,
+          "line": 58,
           "kind": "line",
           "en": "/// Daily trend point: last observation on each local day.",
           "zh": "/// 每日额度点（趋势用；每天取该天最后一次观测）。"
         },
         {
           "id": "5d9efa691fc9d2b8",
-          "line": 65,
+          "line": 67,
           "kind": "line",
           "en": "/// Skip identical snapshot times/fields; atomically replace corrections at the same time.",
           "zh": "/// 同来源快照时刻及所有字段均相同才跳过；同刻更正原子替换。"
         },
         {
           "id": "c38e08b027f626f4",
-          "line": 66,
+          "line": 68,
           "kind": "line",
           "en": "/// Use source time for local-day grouping; equal values at a new time remain a new observation.",
           "zh": "/// 使用来源时间分日，新时间同值仍为一次新观测。"
         },
         {
-          "id": "32f15c0a1eb60edc",
-          "line": 169,
+          "id": "9bc49d00612f4141",
+          "line": 171,
           "kind": "line",
-          "en": "/// Latest row per (agent, quota_id); agent=None selects all Agents.",
-          "zh": "/// 每 (agent, quota_id) 的最新额度行；agent=None 取全部。"
+          "en": "/// Select the latest row per (agent, quota_id) before hiding unavailable quotas.",
+          "zh": "/// 先选出每组 (agent, quota_id) 的最新记录，再隐藏已失效的额度。"
         },
         {
-          "id": "bd4baee651cacab2",
-          "line": 205,
+          "id": "82d2edb8fe610673",
+          "line": 200,
           "kind": "line",
-          "en": "/// Daily trend for (agent, quota_id), selecting the last observation of each local day.",
-          "zh": "/// 某 (agent, quota_id) 的每日趋势点（每天该天最后一次观测）。"
+          "en": "/// Keep the last measurement of each local day even if the quota later became unavailable.",
+          "zh": "/// 即使额度后来失效，也保留每个本地日最后一次测得的额度。"
         },
         {
           "id": "d29f1c4b7d78da2e",
-          "line": 285,
+          "line": 280,
           "kind": "line",
           "en": "// Identical source time and values: skip.",
           "zh": "// 来源时间及数值都相同时跳过。"
         },
         {
           "id": "80acf36180888ee2",
-          "line": 290,
+          "line": 285,
           "kind": "line",
           "en": "// Changed values at the same source time: record the correction.",
           "zh": "// 来源时间相同但数值变化时，记录更正。"

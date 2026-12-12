@@ -17,10 +17,11 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 /// Account quota snapshot in request units, separate from tokens.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct CopilotQuota {
     /// Quota ID: premium_interactions, chat or completions.
     pub quota_id: String,
+    pub has_quota: Option<bool>,
     /// Billing-window allowance; zero is an unlimited placeholder.
     pub entitlement: Option<i64>,
     /// Remaining allowance in milli-requests; missing/inexact values stay unknown.
@@ -78,12 +79,20 @@ pub fn parse_cache(text: &str) -> Option<CopilotUsageCache> {
             let Some(snap) = snap.as_object() else {
                 continue;
             };
-            // has_quota=false means this account lacks the quota; skip it.
-            if snap
-                .get("has_quota")
-                .and_then(|v| v.as_bool())
-                .is_some_and(|b| !b)
-            {
+            let observed_at_ms = snap
+                .get("timestamp_utc")
+                .and_then(|v| v.as_str())
+                .and_then(parse_iso_ms)
+                .filter(|n| *n >= crate::domain::MIN_PLAUSIBLE_MS);
+            let has_quota = snap.get("has_quota").and_then(|v| v.as_bool());
+            // An explicit loss of entitlement supersedes older snapshots without reporting zero usage.
+            if has_quota == Some(false) {
+                out.quotas.push(CopilotQuota {
+                    quota_id: quota_id.clone(),
+                    has_quota,
+                    observed_at_ms,
+                    ..Default::default()
+                });
                 continue;
             }
             // Preserve fractional premium requests as integer milli-requests without whole-request rounding.
@@ -119,13 +128,9 @@ pub fn parse_cache(text: &str) -> Option<CopilotUsageCache> {
                 .get("percent_remaining")
                 .and_then(serde_json::Value::as_f64)
                 .filter(|n| n.is_finite() && (0.0..=100.0).contains(n));
-            let observed_at_ms = snap
-                .get("timestamp_utc")
-                .and_then(|v| v.as_str())
-                .and_then(parse_iso_ms)
-                .filter(|n| *n >= crate::domain::MIN_PLAUSIBLE_MS);
             out.quotas.push(CopilotQuota {
                 quota_id: quota_id.clone(),
+                has_quota,
                 entitlement,
                 remaining,
                 used,
@@ -204,30 +209,35 @@ pub fn read_from(
 // Map to Agent-independent quota_history.
 
 use crate::error::CoreError;
-use crate::quota_history::QuotaObservation;
+use crate::quota_history::{QuotaObservation, UNAVAILABLE};
 use crate::storage::Storage;
 
 /// Agent name used in statistics.
 pub const AGENT: &str = "copilot";
 
 /// Map parsed snapshots to generic QuotaObservation.
-/// Include positive limited quotas such as premium_interactions;
-/// account quotas span devices, so locality_verified=false; retain request units rather than tokens.
+/// Record limited premium requests and explicit loss of entitlement.
+/// Account quotas span devices, so locality_verified=false. Keep the original request units.
 pub fn to_observations(cache: &CopilotUsageCache) -> Vec<QuotaObservation> {
     cache
         .quotas
         .iter()
         .filter(|q| {
             q.quota_id == "premium_interactions"
-                && !q.unlimited
-                && q.entitlement.is_some_and(|n| n > 0)
                 && q.observed_at_ms.is_some()
+                && (q.has_quota == Some(false)
+                    || (!q.unlimited && q.entitlement.is_some_and(|n| n > 0)))
         })
         .map(|q| QuotaObservation {
             observed_at_ms: q.observed_at_ms,
             agent: AGENT.to_string(),
             quota_id: q.quota_id.clone(),
-            kind: "rate_limit".to_string(),
+            kind: if q.has_quota == Some(false) {
+                UNAVAILABLE
+            } else {
+                "rate_limit"
+            }
+            .to_string(),
             unit: "milli_requests".to_string(),
             limit_value: q.entitlement,
             used: q.used,
@@ -352,8 +362,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn collect_preserves_source_time_fraction_and_repeated_cache_identity() {
+    fn quota_test_env() -> (Storage, BTreeMap<String, String>, PathBuf) {
         let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../../../build/copilot-review/quota-test")
             .join(format!(
@@ -366,11 +375,78 @@ mod tests {
             ));
         std::fs::create_dir_all(&dir).unwrap();
         let storage = Storage::open(&dir.join("quota.sqlite")).unwrap();
-        std::fs::write(dir.join("copilot-user-cache.json"), SAMPLE).unwrap();
         let env = BTreeMap::from([(
             "COPILOT_CACHE_HOME".to_string(),
             dir.to_string_lossy().to_string(),
         )]);
+        (storage, env, dir.join("copilot-user-cache.json"))
+    }
+
+    #[test]
+    fn explicit_loss_hides_only_current_quota_until_a_newer_valid_snapshot() {
+        use crate::quota_history::{daily_series, latest};
+        let (storage, env, path) = quota_test_env();
+        let refresh = |text: &str| {
+            std::fs::write(&path, text).unwrap();
+            collect(&storage, &env, None, "UTC", 1_800_000_000_000).unwrap()
+        };
+        let current = || latest(&storage, Some(AGENT)).unwrap();
+        let trend = || daily_series(&storage, AGENT, "premium_interactions", "UTC").unwrap();
+        let inactive = r#"{"copilotUserCache":{"entry":{"response":{"quota_snapshots":{
+            "premium_interactions":{"has_quota":false,"entitlement":0,"quota_remaining":0,
+                "timestamp_utc":"2026-09-30T15:00:00Z"}
+        }}}}}"#;
+        assert_eq!(refresh(SAMPLE), 1);
+        let missing = BTreeMap::from([(
+            "COPILOT_CACHE_HOME".to_string(),
+            path.with_extension("missing")
+                .to_string_lossy()
+                .into_owned(),
+        )]);
+        assert_eq!(
+            collect(&storage, &missing, None, "UTC", 1_800_000_000_000).unwrap(),
+            0
+        );
+        assert_eq!(refresh("invalid"), 0);
+        assert_eq!(
+            refresh(&inactive.replace("premium_interactions", "chat")),
+            0
+        );
+        assert_eq!(
+            refresh(&inactive.replace("2026-09-30T15:00:00Z", "invalid")),
+            0
+        );
+        assert_eq!(refresh(&inactive.replace("false", "null")), 0);
+        assert_eq!(current()[0].used, Some(1_362_600));
+
+        let before = storage.data_revision().unwrap();
+        let marker = &to_observations(&parse_cache(inactive).unwrap())[0];
+        assert_eq!(
+            (marker.limit_value, marker.used, marker.remaining),
+            (None, None, None)
+        );
+        assert_eq!(refresh(inactive), 1);
+        assert!(storage.data_revision().unwrap() > before);
+        assert!(current().is_empty());
+        assert!(latest(&storage, None).unwrap().is_empty());
+        assert_eq!(refresh(inactive), 0);
+        assert_eq!(refresh(&SAMPLE.replace("07:33:03", "07:45:00")), 1);
+        assert!(current().is_empty());
+        assert_eq!(trend().len(), 1);
+        assert_eq!(trend()[0].used, Some(1_362_600));
+
+        assert_eq!(refresh(&inactive.replace("2026-09-30", "2026-10-01")), 1);
+        assert_eq!(trend().len(), 1);
+        assert_eq!(refresh(&SAMPLE.replace("2026-09-30", "2026-10-02")), 1);
+        assert_eq!(refresh(inactive), 0);
+        assert_eq!(current()[0].used, Some(1_362_600));
+        assert_eq!(trend().len(), 2);
+    }
+
+    #[test]
+    fn collect_preserves_source_time_fraction_and_repeated_cache_identity() {
+        let (storage, env, path) = quota_test_env();
+        std::fs::write(path, SAMPLE).unwrap();
         assert_eq!(
             collect(&storage, &env, None, "UTC", 1_800_000_000_000).unwrap(),
             1
