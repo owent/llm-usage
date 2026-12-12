@@ -160,15 +160,15 @@ pub(crate) const KNOWN_IGNORED_TYPES: &[&str] = &[
     "file_history.checkpoint",
 ];
 
-/// The protocol-1.5 manifest at Kimi Code 2.3.1 commit 684bae9ea6a437f3bae98bba1dcb797a917d500b
-/// confirms these durable state/control records only for that product/version; state and cumulative
-/// fields are not per-call usage. Other products, protocol versions and fallbacks retain diagnostics.
+/// Kimi Code protocol 1.5 manifests at 684bae9e and 2c23a7cc identify these state records.
+/// Other products, protocol versions and fallbacks retain diagnostics.
 pub(crate) const KIMI_CODE_V15_STATE_TYPES: &[&str] = &[
     "changeNotifier.snapshot",
     "context.clear",
     "cron.add",
     "cron.cursor",
     "cron.delete",
+    "environment.set_binding",
     "forked",
     "full_compaction.cancel",
     "goal.clear",

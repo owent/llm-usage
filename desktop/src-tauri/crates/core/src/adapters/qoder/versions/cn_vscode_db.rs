@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::{path::Path, time::Duration};
 
 pub const FORMAT: &str = "qoder-cn-vscode-chat-db";
-pub const PARSER: &str = "qoder-cn-vscode-db-1";
+pub const PARSER: &str = "qoder-cn-vscode-db-2";
 
 fn open(path: &Path) -> Result<Connection, CoreError> {
     let mut conn = Connection::open_with_flags(
@@ -101,7 +101,10 @@ pub fn scan(
     let mut stmt = tx.prepare("SELECT r.rowid,r.request_id,r.session_id,r.gmt_create,r.gmt_modified,s.version,
         CASE WHEN length(r.extra)<=1048576 THEN CASE WHEN json_valid(r.extra) THEN json_extract(r.extra,'$.modelConfig.key') END END,
         r.extra IS NULL OR CASE WHEN length(r.extra)<=1048576 THEN json_valid(r.extra) ELSE 0 END,r.chat_task,r.mode,r.session_type,
-        EXISTS(SELECT 1 FROM chat_message m WHERE m.request_id=r.request_id AND m.session_id=r.session_id AND m.role='assistant')
+        EXISTS(SELECT 1 FROM chat_message m WHERE m.request_id=r.request_id AND m.session_id=r.session_id AND m.role='assistant'),
+        CASE WHEN r.chat_task='SESSION_HISTORY_CLEAR' AND r.extra='' THEN
+            NOT EXISTS(SELECT 1 FROM chat_message m WHERE m.request_id=r.request_id AND m.session_id=r.session_id)
+        ELSE 0 END
         FROM chat_record r LEFT JOIN chat_session s ON s.session_id=r.session_id
         WHERE r.rowid>?1 ORDER BY r.rowid LIMIT ?2")?;
     let mut rows = stmt.query(rusqlite::params![cursor.rowid, limit as i64])?;
@@ -126,8 +129,19 @@ pub fn scan(
                 || version.trim().is_empty()
                 || !(MIN_PLAUSIBLE_MS..=4_102_444_800_000).contains(&created)
                 || modified < created
-                || !valid_extra
             {
+                return Err(rusqlite::Error::InvalidQuery);
+            }
+            if task == "SESSION_HISTORY_CLEAR"
+                && version == "1"
+                && mode.is_empty()
+                && surface.is_empty()
+                && modified == created
+                && row.get::<_, bool>(12)?
+            {
+                return Ok(None);
+            }
+            if !valid_extra {
                 return Err(rusqlite::Error::InvalidQuery);
             }
             if !assistant || task != "FREE_INPUT" || mode != "chat" || surface != "assistant" {

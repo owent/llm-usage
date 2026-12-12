@@ -12,6 +12,28 @@ use llm_usage_core::retention::{enforce_retention, RetentionPolicy, SEAL_FIELD_V
 
 const TODAY: &str = "2026-09-24T12:00:00Z";
 
+#[test]
+fn diagnostic_filter_precedes_limit_and_keeps_history() {
+    use llm_usage_core::query::diagnostic_logs;
+    let (_dir, storage) = temp_storage("retention-diagnostics");
+    storage.conn().execute_batch(
+        "INSERT INTO diagnostics(code,message,created_ms) VALUES('qoder_cn_row_invalid','older',1);
+         WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<250)
+         INSERT INTO diagnostics(code,message,created_ms) SELECT 'expired_by_retention','expired',2 FROM n;
+         INSERT INTO diagnostics(code,message,created_ms) VALUES('scan_completed','latest',2);"
+    ).unwrap();
+    let visible = diagnostic_logs(&storage, 200, None, true).unwrap();
+    assert_eq!(visible.len(), 2);
+    assert_eq!(visible[0].code, "scan_completed");
+    assert_eq!(visible[1].code, "qoder_cn_row_invalid");
+    let all = diagnostic_logs(&storage, 200, None, false).unwrap();
+    assert_eq!(all.len(), 200);
+    assert_eq!(all[0].code, "scan_completed");
+    assert_eq!(all[199].code, "expired_by_retention");
+    let expired = diagnostic_logs(&storage, 500, Some("expired_by_retention"), false).unwrap();
+    assert_eq!(expired.len(), 250);
+}
+
 /// Ten days, 09-15 through 09-24: one event per day, token value equal to the day number.
 fn seed_ten_days(storage: &llm_usage_core::storage::Storage) {
     let events: Vec<_> = (15..=24)

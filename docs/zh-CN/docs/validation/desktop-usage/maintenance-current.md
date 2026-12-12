@@ -381,3 +381,37 @@ ureq 3.6.0 将 `aws-lc-rs` 设为 rustls 默认加密后端，并引入原生 `a
 | `npm run verify` | 退出码 0：120 个目标共 1,254 项 Rust 测试、十项显式忽略的原生/平台用例、20 项脚本测试和 35 项前端测试；Svelte/fmt/clippy 及前端构建通过。 |
 
 这些本地检查不验证该源码版本的远端 CI、发布、安装器生命周期或 Linux/macOS GUI 验收。
+
+## 12 月 12 日诊断与内置价格
+
+2026-12-12 在 Windows x64 核对最近一次启动扫描，16 个实例共记录 14,774 条事件。
+12 次运行成功，4 次未完成（Codex、oh-my-pi 和两个 OTel 实例）。这四次均达到单次来源读取上限，保留了完整行的处理进度，供下次扫描继续。
+各次运行报告的采集错误数均为零。
+只有 Qoder 来源状态降级。Antigravity 有两条生成记录缺少唯一匹配的完成响应，仍待核对。
+保留期排除、Codex 继承上下文、兼容版本和 Copilot 输入不完整各自保留诊断。
+未修复或清空正在使用的应用数据库。
+
+原日志窗口取出的 200 条记录中有 199 条保留期提示，界面隐藏这些行后只剩一条。
+在 SQLite 限制行数前过滤，可返回 200 条其他诊断，其中包括 Qoder 告警。
+过滤保留全部历史，同一时间的记录按诊断 ID 降序排列。
+
+Qoder CN 会话格式 1 有四条记录，其中 `SESSION_HISTORY_CLEAR` 没有关联消息，元数据为空字符串。
+旧读取器将这个空字符串视为无效 JSON。新读取器先检查
+[控制记录](../../design/desktop-usage/adapters.md#qoder-cn-vs-code-数据库)，再要求 JSON 有效。
+`cn_read_only_local_acceptance` 只读扫描两次，退出码为 0。两次均得到一条观察记录，
+token 与金额未知，来源状态正常，未新增无效行诊断。合成数据回放保留了旧诊断和首次观察时间。
+Kimi Code 1.5 的 [wire 清单](https://github.com/MoonshotAI/kimi-code/blob/2c23a7cce15492b98874c4aa4d1d850dec0cfee1/packages/agent-core-v2/docs/wire-manifest.d.ts)
+将 `environment.set_binding` 列为状态记录。ZCode 的 `compact` 类别仍保持未知，
+数据库诊断不再写入原始值。
+
+12 月 12 日的 models.dev 目录包含 330 个供应商和 10,074 个模型条目
+（6,930,513 字节，SHA-256 `588aceee0fc40c251373d8af80827e8e6ce961c7560ce1b0673e1fe7d89b8d63`）。
+内置单价来自[官方资料](../../design/desktop-usage/pricing.md#内置模型参考)。
+在 Windows 上用 Rust 1.99.1 运行 `qoder_cn`、`kimi_code_incremental_v12`、
+`zcode_db_backfill` 和 `pricing_november` 四个 Cargo 测试目标，退出码为 0，27 项通过，
+覆盖 Astra 分档边界、缓存读取、Healthcare 隔离、Ember 日期空档和重复导入。另行运行了本机 Qoder 测试。
+
+Node.js 26.13.1、npm 11.20.0 和 pnpm 12.29.0 下，两次 npm 全新安装和启用严格 peer 检查、
+禁用脚本的 pnpm 冻结安装均退出 0。两个检查器都接受 TypeScript 6.0.3，均不接受 7.0.2。
+Starlight 0.43.3 要求 Markdown Satteri 0.4.x，因此将其 MDX 依赖限定为 8.1.6。
+MDX 8.2.0 要求 0.5.x。Astro 7.5.1 使用自己的 0.5.x 依赖。

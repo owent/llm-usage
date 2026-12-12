@@ -1969,20 +1969,28 @@ pub fn diagnostic_logs(
     storage: &Storage,
     limit: i64,
     code_filter: Option<&str>,
+    hide_retention: bool,
 ) -> Result<Vec<DiagnosticLogRow>, CoreError> {
     let (sql, values): (String, Vec<rusqlite::types::Value>) = match code_filter {
         Some(code) => (
             "SELECT created_ms, code, field, instance_id, message
-             FROM diagnostics WHERE code = ?1 ORDER BY created_ms DESC LIMIT ?2"
+             FROM diagnostics WHERE code = ?1 ORDER BY created_ms DESC, diag_id DESC LIMIT ?2"
                 .to_string(),
             vec![
                 rusqlite::types::Value::Text(code.to_string()),
                 rusqlite::types::Value::Integer(limit),
             ],
         ),
+        None if hide_retention => (
+            "SELECT created_ms, code, field, instance_id, message
+             FROM diagnostics WHERE code != 'expired_by_retention'
+             ORDER BY created_ms DESC, diag_id DESC LIMIT ?1"
+                .to_string(),
+            vec![rusqlite::types::Value::Integer(limit)],
+        ),
         None => (
             "SELECT created_ms, code, field, instance_id, message
-             FROM diagnostics ORDER BY created_ms DESC LIMIT ?1"
+             FROM diagnostics ORDER BY created_ms DESC, diag_id DESC LIMIT ?1"
                 .to_string(),
             vec![rusqlite::types::Value::Integer(limit)],
         ),

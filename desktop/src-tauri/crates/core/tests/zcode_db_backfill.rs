@@ -36,6 +36,30 @@ fn totals(storage: &Storage, instance: &str) -> (i64, Option<i64>) {
 }
 
 #[test]
+fn unknown_query_source_is_diagnosed_without_copying_its_value() {
+    let (_dir, storage) = temp_storage("zcode-unknown-source");
+    let source = TempDir::new("zcode-unknown-db");
+    let path = database(&source);
+    add(&path, "native-a", NOW - 1000, Some(100));
+    Connection::open(&path)
+        .unwrap()
+        .execute(
+            "UPDATE model_usage SET query_source='synthetic-private-value'",
+            [],
+        )
+        .unwrap();
+    for now in [NOW, NOW + 1] {
+        zcode_db_backfill(&storage, &path, "zcode@test", "UTC", now).unwrap();
+    }
+    let (count, exposed): (i64,i64) = storage.conn().query_row(
+        "SELECT COUNT(*),SUM(position IS NOT NULL OR message LIKE '%synthetic-private-value%') FROM diagnostics WHERE code='unmapped_query_source'", [],
+        |row| Ok((row.get(0)?,row.get(1)?))
+    ).unwrap();
+    assert_eq!((count, exposed), (1, 0));
+    assert_eq!(totals(&storage, "zcode@test"), (1, Some(110)));
+}
+
+#[test]
 fn interrupted_archive_preserves_authority_totals_and_recovers_from_the_same_snapshot() {
     let (_dir, storage) = temp_storage("zcode-interrupted");
     let source = TempDir::new("zcode-interrupted-source");

@@ -45,6 +45,19 @@ API 路由 ID 匹配。具体服务快照和订阅费用仍由实际渠道决定
 GLM-5.4 为 12 月 2 日，MiniMax-M4 为 12 月 3 日，Qwen4-35B-A3B 为 12 月 4 日。
 此前的用量与未公示的缓存单价保持未计价，Coding Plan 计费仍保持独立。
 
+12 月 12 日的目录和 `seed-2026-12-12.json` 收录了
+[GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)，
+从 [12 月 11 日 API 发布日](https://developers.openai.com/api/docs/changelog#december-2026)起计价。
+标准输入、缓存读取、输出每百万 token 分别为 8、0.40、40 美元。
+输入超过 272,000 token 时，整次请求分别按 16、0.80、60 美元计算。
+三个新增的 Healthcare 配置和 [Inkling 2 Mini Base](https://thinkingmachines.ai/model-card/inkling-2-mini-base/)
+各保留独立 ID，暂未内置价格。
+
+[Meta 开发者公告](https://dev.meta.ai/resources/blog/build-with-muse-ember-1-1)和
+[研究团队文章](https://research.meta.ai/blog/muse-ember-1-1)对 Muse Ember 1.1 的
+12 月 15 日费率说法不一致。12 月 8 至 14 日的标准输入、缓存读取和输出明确免费，
+15 日保持未计价，16 日起每百万 token 分别为 0.07、0.002、0.35 美元。
+
 <a id="research-scope-and-method"></a>
 
 ## 调研范围与方法

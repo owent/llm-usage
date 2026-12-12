@@ -78,13 +78,14 @@ fn repeat_scan_does_not_increment() {
 
 #[test]
 fn official_state_records_do_not_create_calls_or_unknown_type_diagnostics() {
-    // Protocol 1.5 manifest at Kimi Code 2.3.1 commit 684bae9ea6a437f3bae98bba1dcb797a917d500b.
+    // Protocol 1.5 manifests at Kimi Code commits 684bae9e and 2c23a7cc.
     let state_records = [
         "changeNotifier.snapshot",
         "context.clear",
         "cron.add",
         "cron.cursor",
         "cron.delete",
+        "environment.set_binding",
         "forked",
         "full_compaction.cancel",
         "goal.clear",
@@ -106,6 +107,7 @@ fn official_state_records_do_not_create_calls_or_unknown_type_diagnostics() {
     let mut bytes = base_file();
     for (index, record_type) in state_records.iter().enumerate() {
         let payload = match *record_type {
+            "environment.set_binding" => r#","environmentId":"synthetic""#,
             "changeNotifier.snapshot" => {
                 r#","agentsMdHash":null,"skillsHash":"synthetic","subagentNames":[]"#
             }
@@ -129,7 +131,7 @@ fn official_state_records_do_not_create_calls_or_unknown_type_diagnostics() {
     );
     let (_db, storage) = temp_storage("kimi-code-state-records");
     let reports = run_kimi_code(&storage, &root, NOW);
-    assert_eq!(reports[0].files[0].records_seen, 24);
+    assert_eq!(reports[0].files[0].records_seen, 25);
     assert_eq!(reports[0].outcome.as_ref().unwrap().added, 2);
     let unknown: i64 = storage
         .conn()
@@ -157,6 +159,7 @@ fn kimi_code_v15_state_types_remain_unknown_in_other_versions() {
             )
             .into_bytes();
         bytes.extend_from_slice(b"{\"type\":\"goal.update\",\"agentId\":\"main\",\"goalId\":\"synthetic-goal\",\"status\":\"active\",\"turnsUsed\":2,\"tokensUsed\":12345,\"time\":1767225603000}\n");
+        bytes.extend_from_slice(b"{\"type\":\"environment.set_binding\",\"agentId\":\"main\",\"environmentId\":\"synthetic\",\"time\":1767225603001}\n");
         let root = kimi_root_with_file(
             &dir,
             "wd_syn/session_syn-other-state/agents/main/wire.jsonl",
@@ -173,7 +176,7 @@ fn kimi_code_v15_state_types_remain_unknown_in_other_versions() {
                 |row| row.get(0),
             )
             .unwrap();
-        assert_eq!(unknown, 1, "protocol {protocol}");
+        assert_eq!(unknown, 2, "protocol {protocol}");
         assert_eq!(
             summary(&storage, "2026-01-01", "2026-01-01")
                 .totals

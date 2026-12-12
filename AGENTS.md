@@ -51,6 +51,8 @@ input includes cache, default/redacted zeros remain unknown, and Credits never s
 Keep CLI/IDE/JetBrains evidence separate. Regress long initial messages, metadata/error-only
 windows and manual filenames through real discovery; preserve diagnostic history during replay.
 Qoder deep probes must not cache incomplete tails or let an older concurrent result overwrite a newer classification.
+Qoder CN VS Code format 1 stores empty metadata on verified history clears. Check the complete
+[control record](docs/design/desktop-usage/adapters.md#qoder-cn-vs-code-database) before skipping it.
 
 Verify OpenCode versions against the session owning each step-finish. Upgrading old processing positions
 must cover pagination within the same millisecond and complete old summaries. Mark rules updated only
@@ -198,7 +200,8 @@ Reevaluate old processing positions through real discovery for health correction
 not prevent other valid messages from being imported; see the data rules.
 
 Kimi Code protocol 1.5 follows the official 2.3.1 wire manifest at commit
-684bae9ea6a437f3bae98bba1dcb797a917d500b for durable state/control records. Do not turn goal or
+684bae9ea6a437f3bae98bba1dcb797a917d500b for durable state/control records and commit
+2c23a7cce15492b98874c4aa4d1d850dec0cfee1 for `environment.set_binding`. Do not turn goal or
 other cumulative fields into model calls; unlisted record types retain diagnostics. Protocol 1.4
 has independent native verification and remains separate from Kimi Work.
 

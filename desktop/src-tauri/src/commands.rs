@@ -2046,12 +2046,14 @@ pub fn diagnostic_logs(
     state: tauri::State<'_, Arc<AppState>>,
     limit: i64,
     code_filter: Option<String>,
+    hide_retention: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     let storage = crate::app_state::read_conn(&state);
     let rows = llm_usage_core::query::diagnostic_logs(
         &storage,
         limit.clamp(1, 500),
         code_filter.as_deref(),
+        hide_retention.unwrap_or(false),
     )
     .map_err(|e| err("query", e.to_string()))?;
     Ok(serde_json::json!({

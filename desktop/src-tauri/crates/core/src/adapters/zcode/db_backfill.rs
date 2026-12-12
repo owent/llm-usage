@@ -104,11 +104,8 @@ pub fn zcode_db_backfill(
                 event_id: None,
                 code: "unmapped_query_source".to_string(),
                 field: Some("query_source".to_string()),
-                position: row.query_source.clone(),
-                message: format!(
-                    "querySource {:?} not in verified value set; category=unknown (no guess)",
-                    row.query_source
-                ),
+                position: None,
+                message: "Unrecognized query_source; category remains unknown".into(),
             });
         }
         // input_uncached = input - (cache_read + cache_write); invalid or missing operands

@@ -232,16 +232,14 @@
   let logsCode = $state('');
   /** Extract distinct codes from unfiltered result rows for the selector. */
   let logsCodes = $state<string[]>([]);
-  /** Client-only shortcut hides expired_by_retention rows. */
+  /** Exclude retention notices before applying the row limit. */
   let hideRetention = $state(false);
+  let logsRequest = 0;
 
   const RETENTION_CODE = 'expired_by_retention';
   /** Offer the retention-row shortcut when those rows exceed half the list; retain it while enabled. */
   const retentionDominant = $derived(
     logs.length > 0 && logs.filter((r) => r.code === RETENTION_CODE).length > logs.length / 2
-  );
-  const displayLogs = $derived(
-    hideRetention ? logs.filter((r) => r.code !== RETENTION_CODE) : logs
   );
 
   /** Common IANA timezone options, filtered by the search input. */
@@ -793,19 +791,21 @@
   }
 
   async function loadLogs() {
+    const request = ++logsRequest;
     logsLoading = true;
     // Read code synchronously to track it as an effect dependency and reload the active tab on changes.
     const code = logsCode || null;
     try {
-      const r = await api.diagnosticLogs(200, code);
+      const r = await api.diagnosticLogs(200, code, hideRetention);
+      if (request !== logsRequest) return;
       logs = r.rows;
       // Refresh code options only from unfiltered results; retain options during filtered loads.
       if (!code) logsCodes = Array.from(new Set(r.rows.map((x) => x.code))).sort();
       logsError = '';
     } catch (e) {
-      logsError = t('logs.failed', { message: parseError(e) });
+      if (request === logsRequest) logsError = t('logs.failed', { message: parseError(e) });
     } finally {
-      logsLoading = false;
+      if (request === logsRequest) logsLoading = false;
     }
   }
 
@@ -1604,7 +1604,10 @@
               </select>
             </label>
             {#if retentionDominant || hideRetention}
-              <button type="button" class="mini" onclick={() => (hideRetention = !hideRetention)}>
+              <button type="button" class="mini" onclick={() => {
+                logsCode = '';
+                hideRetention = !hideRetention;
+              }}>
                 {hideRetention ? t('logs.showRetention') : t('logs.hideRetention')}
               </button>
             {/if}
@@ -1625,9 +1628,9 @@
           {#if logsError}
             <p class="bad">{logsError}</p>
           {/if}
-          {#if logsLoading && displayLogs.length === 0}
+          {#if logsLoading && logs.length === 0}
             <p class="hint">{t('common.loading')}</p>
-          {:else if displayLogs.length === 0 && !logsError}
+          {:else if logs.length === 0 && !logsError}
             <p class="hint">{t('logs.empty')}</p>
           {:else}
             <div class="logs-table-wrap">
@@ -1642,7 +1645,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  {#each displayLogs as row, i (i)}
+                  {#each logs as row, i (i)}
                     <tr>
                       <td class="mono nowrap">{fmtLogTime(row.time)}</td>
                       <td class="mono">{row.code}</td>

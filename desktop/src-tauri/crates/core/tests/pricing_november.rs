@@ -16,6 +16,73 @@ fn event(model: &str) -> PricingEvent {
     }
 }
 #[test]
+fn december_astra_and_ember_respect_identity_date_and_context() {
+    let (_dir, storage) = temp_storage("december-astra");
+    let now = ts("2026-12-12T12:00:00Z");
+    storage.ensure_seed_price_snapshot(now).unwrap();
+    storage.ensure_seed_price_snapshot(now + 1).unwrap();
+    let book = storage.load_price_book().unwrap();
+    let opts = EstimateOptions::default();
+    let model = "gpt-6.3-astra";
+    assert!(offline_model_catalog()
+        .iter()
+        .any(|m| m.id == model && m.pricing_available));
+    let mut e = event(model);
+    e.occurred_at_ms = ts("2026-12-10T23:59:59Z");
+    assert_eq!(
+        book.estimate_at_time(&e, &opts),
+        EventEstimate::Unpriced(UnpricedReason::NoPriceRow)
+    );
+    e.occurred_at_ms += 1_000;
+    for (tokens, amount) in [(272_000, 4218), (272_001, 6435)] {
+        e.input_uncached = Some(tokens);
+        e.input_total = Some(tokens);
+        let EventEstimate::Priced(result) = book.estimate_at_time(&e, &opts) else {
+            panic!("Astra tier")
+        };
+        assert_eq!(
+            (result.currency.as_str(), result.total_amount_minor),
+            ("USD", amount)
+        );
+        assert!(result.substitute_model.is_none());
+    }
+    e.input_uncached = Some(0);
+    e.input_cache_read = Some(1_000_000);
+    e.input_total = Some(1_000_000);
+    let EventEstimate::Priced(result) = book.estimate_at_time(&e, &opts) else {
+        panic!("Astra cache read")
+    };
+    assert_eq!(result.cache_read_amount_minor, Some(80));
+    for id in [
+        "gpt-6.3-astra-healthcare",
+        "gpt-6.1-terra-healthcare",
+        "gpt-6-luna-healthcare",
+    ] {
+        assert!(offline_model_catalog()
+            .iter()
+            .any(|m| m.id == id && !m.pricing_available));
+        e.model_raw = Some(id.into());
+        assert!(matches!(
+            book.for_model(&e).estimate(&e, &opts, now),
+            EventEstimate::Unpriced(_)
+        ));
+    }
+    let mut ember = event("muse-ember-1.1");
+    for (date, expected) in [
+        ("2026-12-14T12:00:00Z", Some(0)),
+        ("2026-12-15T12:00:00Z", None),
+        ("2026-12-16T12:00:00Z", Some(42)),
+    ] {
+        ember.occurred_at_ms = ts(date);
+        let price = match book.estimate_at_time(&ember, &opts) {
+            EventEstimate::Priced(r) => Some(r.total_amount_minor),
+            EventEstimate::Unpriced(_) => None,
+        };
+        assert_eq!(price, expected);
+    }
+}
+
+#[test]
 fn november_offline_prices_and_future_intervals_preserve_model_identity() {
     let (_dir, storage) = temp_storage("nov-prices");
     storage.ensure_seed_price_snapshot(ts(DATE)).unwrap();

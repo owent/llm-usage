@@ -89,6 +89,62 @@ fn cn_vscode_default_discovery_wal_and_observations_keep_tokens_unknown() {
 }
 
 #[test]
+fn cn_history_clear_replays_an_old_degraded_cursor_without_masking_bad_rows() {
+    let dir = TempDir::new("cn-history-clear");
+    let db = dir
+        .path()
+        .join(".lingma/vscode/sharedClientCache/cache/db/local.db");
+    let c = sample(&db);
+    c.execute_batch("UPDATE chat_session SET version='1';
+        INSERT INTO chat_record VALUES('clear','s',1794797499000,1794797499000,'','SESSION_HISTORY_CLEAR','','');").unwrap();
+    let (_data, storage) = temp_storage("cn-clear");
+    let ctx = DiscoverContext {
+        home_dir: Some(dir.path().into()),
+        ..Default::default()
+    };
+    run(&storage, &ctx, NOW, None);
+    let invalid = || {
+        count(
+            &storage,
+            "SELECT COUNT(*) FROM diagnostics WHERE code='qoder_cn_row_invalid'",
+        )
+    };
+    assert_eq!(invalid(), 0);
+    storage.conn().execute_batch(r#"
+        UPDATE source_instances SET health='degraded',parser_version='qoder-transcript-2+qoder-cn-vscode-db-1';
+        UPDATE source_files SET status='degraded';
+        UPDATE ingestion_checkpoints SET cursor_value='{"parser":"qoder-cn-vscode-db-1","rowid":3,"invalid":true}';
+        INSERT INTO diagnostics(instance_id,code,message,created_ms)
+          SELECT instance_id,'qoder_cn_row_invalid','old diagnostic',1 FROM source_instances WHERE agent='qoder';
+    "#).unwrap();
+    for now in [NOW + 1, NOW + 2] {
+        run(&storage, &ctx, now, None);
+        assert_eq!(invalid(), 1);
+        assert_eq!(
+            count(
+                &storage,
+                "SELECT COUNT(*) FROM source_instances WHERE agent='qoder' AND health='ok'"
+            ),
+            1
+        );
+        assert_eq!(count(&storage, "SELECT COUNT(*) FROM usage_events WHERE observed_at_ms=1794797500000 AND conflict=0 AND total_tokens IS NULL"), 2);
+    }
+    c.execute_batch("UPDATE chat_record SET extra='' WHERE request_id='a';
+        INSERT INTO chat_message VALUES('c','s','clear','user');
+        INSERT INTO chat_record VALUES('bad','s',1794797499000,1794797499000,'{','SESSION_HISTORY_CLEAR','','');").unwrap();
+    run(&storage, &ctx, NOW + 3, None);
+    assert_eq!(invalid(), 4);
+    assert_eq!(
+        count(
+            &storage,
+            "SELECT COUNT(*) FROM source_instances WHERE agent='qoder' AND health='degraded'"
+        ),
+        1
+    );
+    assert_eq!(count(&storage, "SELECT COUNT(*) FROM usage_events"), 2);
+}
+
+#[test]
 fn cn_manual_parent_discovery_old_misrouting_pagination_and_invalid_rows() {
     let dir = TempDir::new("cn-recovery");
     let db = dir
@@ -281,6 +337,20 @@ fn cn_read_only_local_acceptance() {
     assert!(first > 0);
     run(&storage, &ctx, NOW + 1, None);
     assert_eq!(first, count(&storage, "SELECT COUNT(*) FROM usage_events"));
+    assert_eq!(
+        count(
+            &storage,
+            "SELECT COUNT(*) FROM diagnostics WHERE code='qoder_cn_row_invalid'"
+        ),
+        0
+    );
+    assert_eq!(
+        count(
+            &storage,
+            "SELECT COUNT(*) FROM source_instances WHERE agent='qoder' AND health='ok'"
+        ),
+        1
+    );
     assert_eq!(count(&storage,"SELECT COUNT(*) FROM usage_events WHERE total_tokens IS NOT NULL OR input_total IS NOT NULL OR output_total IS NOT NULL OR provider_id IS NOT NULL OR cost_amount_minor IS NOT NULL OR conflict!=0"),0);
     println!("Qoder CN native observations: {first}; repeat reads unchanged; token/cost unknown");
 }

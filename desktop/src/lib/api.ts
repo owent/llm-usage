@@ -657,8 +657,8 @@ export const api = {
   chartSeries: (q: SummaryQuery, dimension: ChartDimension) =>
     invoke<ChartSeriesDto>('chart_series', { q, dimension }),
   /** Diagnostic logs: null code_filter selects all; a code string selects that category. */
-  diagnosticLogs: (limit: number, codeFilter: string | null = null) =>
-    invoke<DiagnosticLogsDto>('diagnostic_logs', { limit, codeFilter }),
+  diagnosticLogs: (limit: number, codeFilter: string | null = null, hideRetention = false) =>
+    invoke<DiagnosticLogsDto>('diagnostic_logs', { limit, codeFilter, hideRetention }),
   exportFilterOptions: () => invoke<ExportFilterOptionsDto>('export_filter_options'),
   /** Current API reference, model unit rates and curve; frozen history remains in the response. */
   costSummary: (q: SummaryQuery) => invoke<CostSummaryDto>('cost_summary', { q }),

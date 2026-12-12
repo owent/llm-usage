@@ -53,6 +53,18 @@ at the publicly reported opening or release dates: GLM-5.4 on December 2, MiniMa
 and Qwen4-35B-A3B on December 4. Earlier usage and unlisted cache rates remain unpriced;
 Coding Plan charges stay independent.
 
+The December 12 catalogue and `seed-2026-12-12.json` include [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+from its [December 11 API release](https://developers.openai.com/api/docs/changelog#december-2026).
+Standard input, cached input and output cost USD 8, 0.40 and 40 per million tokens.
+Above 272,000 input tokens, USD 16, 0.80 and 60 apply to the entire request. The three
+new Healthcare configurations and [Inkling 2 Mini Base](https://thinkingmachines.ai/model-card/inkling-2-mini-base/)
+have independent IDs without bundled prices.
+
+For Muse Ember 1.1, [Meta's developer announcement](https://dev.meta.ai/resources/blog/build-with-muse-ember-1-1)
+and [research post](https://research.meta.ai/blog/muse-ember-1-1) disagree about December 15.
+Standard input, cached input and output are explicitly free December 8–14. December 15
+remains unpriced. Rates from December 16 are USD 0.07, 0.002 and 0.35 per million tokens.
+
 <a id="调研范围与方法"></a>
 
 ## Research scope and method

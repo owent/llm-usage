@@ -1,6 +1,68 @@
 {
-  "verified_at": "2026-12-08",
+  "verified_at": "2026-12-12",
   "models": [
+    {
+      "id": "gpt-6.3-astra",
+      "aliases": [],
+      "provider_id": "openai",
+      "pricing_available": true,
+      "source_urls": [
+        "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+        "https://developers.openai.com/api/docs/changelog#december-2026"
+      ],
+      "note": "Standard API rates change above 272,000 input tokens. The context window is 1,050,000 tokens and the output limit is 128,000 tokens."
+    },
+    {
+      "id": "gpt-6.3-astra-healthcare",
+      "aliases": [],
+      "provider_id": "openai",
+      "pricing_available": false,
+      "source_urls": [
+        "https://developers.openai.com/api/docs/changelog#december-2026"
+      ],
+      "note": "Independent Healthcare configuration. No bundled context-tier schedule."
+    },
+    {
+      "id": "gpt-6.1-terra-healthcare",
+      "aliases": [],
+      "provider_id": "openai",
+      "pricing_available": false,
+      "source_urls": [
+        "https://developers.openai.com/api/docs/changelog#december-2026"
+      ],
+      "note": "Independent Healthcare configuration. No bundled context-tier schedule."
+    },
+    {
+      "id": "gpt-6-luna-healthcare",
+      "aliases": [],
+      "provider_id": "openai",
+      "pricing_available": false,
+      "source_urls": [
+        "https://developers.openai.com/api/docs/changelog#december-2026"
+      ],
+      "note": "Independent Healthcare configuration. No bundled context-tier schedule."
+    },
+    {
+      "id": "muse-ember-1.1",
+      "aliases": [],
+      "provider_id": "meta",
+      "pricing_available": true,
+      "source_urls": [
+        "https://dev.meta.ai/resources/blog/build-with-muse-ember-1-1",
+        "https://research.meta.ai/blog/muse-ember-1-1"
+      ],
+      "note": "Standard Meta Model API rates. December 15 is omitted because the two official promotion dates differ."
+    },
+    {
+      "id": "thinkingmachines/Inkling-2-Mini-Base",
+      "aliases": [],
+      "provider_id": "thinkingmachines",
+      "pricing_available": false,
+      "source_urls": [
+        "https://thinkingmachines.ai/model-card/inkling-2-mini-base/"
+      ],
+      "note": "Base checkpoint for sampling and fine-tuning. No bundled inference rate."
+    },
     {
       "id": "minimax-m4",
       "aliases": [],

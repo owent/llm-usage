@@ -1,7 +1,7 @@
 {
   "name": "llm-usage-desktop",
   "private": true,
-  "version": "0.5.10",
+  "version": "0.5.11",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,9 +17,9 @@
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tauri-apps/cli": "^2.13.0",
-    "playwright": "^1.65.2",
+    "playwright": "^1.66.0",
     "svelte": "^5.60.2",
-    "svelte-check": "^4.7.9",
+    "svelte-check": "^4.8.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.2"
   }

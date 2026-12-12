@@ -248,7 +248,12 @@ await page.addInitScript(() => {
     if(cmd==='list_price_snapshots') return [];
     if(cmd==='price_refresh_status') return {running:false};
     if(cmd==='export_filter_options') return {users:[{user_id:'default',name:'本机用户',is_current:true}],hosts:[{host_id:'local',hostname:'Local',is_current:true}]};
-    if(cmd==='diagnostic_logs') return {rows:[]};
+    if(cmd==='diagnostic_logs') {
+      const codes = [...Array(200).fill('expired_by_retention'), 'qoder_cn_row_invalid'];
+      const rows = codes.filter(code => args.codeFilter ? code === args.codeFilter :
+        !args.hideRetention || code !== 'expired_by_retention').slice(0, args.limit);
+      return {rows:rows.map(code => ({time:finished,code,field:null,instance:null,message:'synthetic'}))};
+    }
     if(cmd==='quota_summary') {
       if(window.copilotQuotaDelay) await new Promise(resolve=>setTimeout(resolve,window.copilotQuotaDelay));
       const used=window.copilotQuotaUsed??50000;
@@ -893,6 +898,11 @@ assert.deepEqual((await lastSettings()).pricing.provider_defaults,[{provider_id:
 await page.getByRole('button',{name:'删除',exact:true}).click(); await page.clock.runFor(600);
 const beforeOperationalWrites=await settingsWriteCount();
 await page.locator('[data-settings-section="logs"]').click(); await page.clock.runFor(600);
+await page.getByRole('button',{name:'隐藏保留清理'}).click(); await page.clock.runFor(600);
+assert.equal(await page.locator('.logs-table tbody tr').count(),1);
+assert.match(await page.locator('.logs-table tbody').innerText(),/qoder_cn_row_invalid/);
+await page.getByRole('button',{name:'显示保留清理'}).click(); await page.clock.runFor(600);
+assert.equal(await page.locator('.logs-table tbody tr').count(),200);
 await page.getByRole('button',{name:'刷新',exact:true}).click(); await page.clock.runFor(600);
 assert.equal(await settingsWriteCount(),beforeOperationalWrites,'operational controls do not save unchanged settings');
 await page.clock.resume();

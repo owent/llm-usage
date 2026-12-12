@@ -451,3 +451,42 @@ located candidates only.
 
 These local checks do not establish remote CI, release publication, installer lifecycle or
 Linux/macOS GUI acceptance for this source revision.
+
+## December 12 diagnostics and bundled prices
+
+Windows x64, 2026-12-12. The latest startup scan recorded 14,774 events across 16 instances.
+Twelve runs succeeded and four stopped before completion (Codex, oh-my-pi and two OTel
+instances). All four reached the source window limit and retained complete lines for the next scan.
+None reported an ingestion error. Only Qoder had degraded source health.
+The two Antigravity generations without a unique matching completion remain unresolved.
+Retention exclusions, inherited Codex context, fallback versions and incomplete Copilot
+input remain separate diagnostics. No live application database was repaired or cleared.
+
+In the original 200-row log window, 199 rows reported retention exclusions. Hiding those
+rows in the UI left one result. Applying the exclusion before the SQLite limit returned
+200 other diagnostics, including the Qoder warning. The filter preserves the full history
+and orders simultaneous entries by descending diagnostic ID.
+
+Qoder CN session format 1 had four records, including a message-free
+`SESSION_HISTORY_CLEAR` with empty metadata. The old reader rejected its empty string as
+invalid JSON. The new reader checks the [control record](../../design/desktop-usage/adapters.md#qoder-cn-vs-code-database)
+before requiring valid JSON. Two read-only passes with `cn_read_only_local_acceptance`
+exited 0. Both found one observation, unknown tokens and cost, healthy status and no new
+invalid-row diagnostic. Synthetic replay retained the old diagnostic and first observation.
+The Kimi Code 1.5 [wire manifest](https://github.com/MoonshotAI/kimi-code/blob/2c23a7cce15492b98874c4aa4d1d850dec0cfee1/packages/agent-core-v2/docs/wire-manifest.d.ts)
+identifies `environment.set_binding` as state. ZCode's `compact` category remains unknown.
+Its database diagnostic now omits the raw value.
+
+The December 12 models.dev catalogue contained 330 providers and 10,074 model entries
+(6,930,513 bytes, SHA-256 `588aceee0fc40c251373d8af80827e8e6ce961c7560ce1b0673e1fe7d89b8d63`).
+[Official references](../../design/desktop-usage/pricing.md#bundled-model-references)
+supply the bundled rates. On Windows with Rust 1.99.1, the four Cargo test targets
+`qoder_cn`, `kimi_code_incremental_v12`, `zcode_db_backfill` and `pricing_november`
+exited 0 with 27 tests passed. They cover the Astra threshold, cached input, Healthcare
+isolation, the Ember date gap and repeat imports. The local Qoder test ran separately.
+
+Node.js 26.13.1, npm 11.20.0 and pnpm 12.29.0 completed both npm clean installs and
+a frozen pnpm install with strict peer checks and scripts disabled (exit 0).
+TypeScript 6.0.3 satisfies both checkers. Neither accepts 7.0.2.
+Starlight 0.43.3 requires Markdown Satteri 0.4.x, so its MDX dependency stays at 8.1.6.
+MDX 8.2.0 requires 0.5.x. Astro 7.5.1 uses its own 0.5.x dependency.
