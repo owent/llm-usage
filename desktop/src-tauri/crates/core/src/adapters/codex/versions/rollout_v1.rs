@@ -36,7 +36,7 @@ use crate::adapters::jsonl::{JsonlCursor, StopReason};
 use super::super::common::{map_codex_record, CodexRecordUsage};
 
 // Registry rule changes replay consumed files; retain cumulative mismatches and per-call errors across batches.
-pub const CODEX_PARSER_VERSION: &str = "codex-rollout-10";
+pub const CODEX_PARSER_VERSION: &str = "codex-rollout-11";
 const MAX_REASONABLE_TOKEN: i64 = crate::domain::MAX_TOKEN_VALUE;
 
 /// Six usage-field sums for snapshot/carried reconciliation; i128 protects additions.
@@ -92,6 +92,8 @@ struct CodexParseContext {
     cli_version: Option<String>,
     thread_id: Option<String>,
     parent_thread: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pending_parent_session_id: Option<String>,
     originator: Option<String>,
     model_provider: Option<String>,
     category: Option<String>,
@@ -265,6 +267,24 @@ fn json_str<'a>(value: &'a serde_json::Value, key: &str) -> Option<&'a str> {
     value.get(key)?.as_str()
 }
 
+// A paginated thread spawn can copy its parent's header at ordinal 1, before
+// subagent_history_start_ordinal. Carry the root session ID across a split read.
+fn expected_parent_session(line: &serde_json::Value) -> Option<String> {
+    let child = &line["payload"];
+    let parent = json_str(child, "parent_thread_id")?;
+    let session = json_str(child, "session_id")?;
+    let spawn = &child["source"]["subagent"]["thread_spawn"];
+    (line["ordinal"].as_u64() == Some(0)
+        && child["history_mode"] == "paginated"
+        && child["subagent_history_start_ordinal"].as_u64()? > 1
+        && !session.is_empty()
+        && !parent.is_empty()
+        && json_str(child, "id").is_some_and(|id| !id.is_empty() && id != parent)
+        && json_str(child, "forked_from_id") == Some(parent)
+        && json_str(spawn, "parent_thread_id") == Some(parent))
+    .then(|| session.to_owned())
+}
+
 /// Map verified originator values to hosts; leave unknown hosts unset.
 fn map_originator(originator: Option<&str>) -> Option<String> {
     match originator {
@@ -425,9 +445,20 @@ pub fn scan(
         };
         let record_type = line.get("type").and_then(|t| t.as_str()).unwrap_or("");
         let payload = &line["payload"];
+        let expected_session = context.pending_parent_session_id.take();
         match record_type {
             "session_meta" => {
-                if context.cli_version.is_some() {
+                if context.thread_id.is_some() || context.cli_version.is_some() {
+                    if raw.number == 2
+                        && line["ordinal"].as_u64() == Some(1)
+                        && payload["history_mode"] == "paginated"
+                        && expected_session.is_some()
+                        && json_str(payload, "session_id") == expected_session.as_deref()
+                        && json_str(payload, "id") == context.parent_thread.as_deref()
+                        && json_str(payload, "cli_version") == context.cli_version.as_deref()
+                    {
+                        continue;
+                    }
                     diagnostics.push(diag(
                         "unexpected_session_meta",
                         Some("type"),
@@ -453,6 +484,9 @@ pub fn scan(
                     .or_else(|| json_str(payload, "session_id"))
                     .map(str::to_string);
                 context.parent_thread = json_str(payload, "parent_thread_id").map(str::to_string);
+                if raw.number == 1 {
+                    context.pending_parent_session_id = expected_parent_session(&line);
+                }
                 context.originator = json_str(payload, "originator").map(str::to_string);
                 context.model_provider = json_str(payload, "model_provider").map(str::to_string);
                 let subagent_source = payload
@@ -715,10 +749,7 @@ pub fn scan(
             }
             "response_item" | "world_state" => {}
             "inter_agent_communication_metadata"
-                if matches!(
-                    context.cli_version.as_deref(),
-                    Some("0.171.0-alpha.13.2" | "0.173.0-alpha.4.1" | "0.174.0-alpha.17")
-                ) && payload.as_object().is_some_and(|o| o.len() == 1)
+                if payload.as_object().is_some_and(|o| o.len() == 1)
                     && payload["trigger_turn"].is_boolean() => {}
             other => {
                 let other = super::super::common::diagnostic_record_type(other);

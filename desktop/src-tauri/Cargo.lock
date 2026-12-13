@@ -2043,7 +2043,7 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
 name = "llm-usage-core"
-version = "0.5.11"
+version = "0.5.12"
 dependencies = [
  "jiff 1.1.1",
  "rusqlite",
@@ -2057,7 +2057,7 @@ dependencies = [
 
 [[package]]
 name = "llm-usage-desktop"
-version = "0.5.11"
+version = "0.5.12"
 dependencies = [
  "core-foundation",
  "flate2",

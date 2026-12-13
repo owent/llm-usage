@@ -255,3 +255,42 @@ Task artifacts are under `build/codex-incompatible/`; source inspection is read-
 outputs only allowlisted structure/version/usage fields. Sensitive backup copies were
 removed after verification. This does not establish GUI, installation or other-platform
 acceptance.
+
+<a id="分页子代理的会话头"></a>
+
+## Paginated subagent headers
+
+On 2026-12-13 the local database listed two incompatible Codex `0.177.3` files with no
+checkpoint. Both subagents stopped before recording any calls. Parser 10 reported
+`unexpected_session_meta` for the copied parent header and `unknown_record_type` for
+a communication control record. With no usage to validate, the compatibility check
+rejected each file.
+
+Parser 11 checks the [session metadata](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/protocol/src/protocol.rs#L3599-L3673)
+at ordinals 0 and 1. Both headers must use paginated history and agree on the root session
+and CLI version. The second header must identify the parent named by the child's
+`parent_thread_id`, `forked_from_id` and thread spawn, before `subagent_history_start_ordinal`.
+The child keeps its own identity and history base across read windows. The modern reader
+accepts [communication metadata](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/history/src/rollout_payload.rs#L500-L503)
+only when the payload contains exactly one boolean `trigger_turn`. Other shapes and unrelated
+headers retain diagnostics. The files keep their `latest_fallback` version reference.
+
+Read-only native checks found no usage in either affected file. Three sibling files
+retained 126 calls and 13,721,347 tokens. Independent sums by response ID matched all
+six counters. On Windows x64 with Rust 1.100.1, the three new `codex_parallel_compat`
+tests failed before the fix and passed after it. The focused core and integration run
+passed 395 tests (exit 0).
+
+The parser 10 `real_verify_codex` example reproduced both failures on five redacted
+rollouts. Two isolated runs of the Windows debug executable with `--scan-once` exited 0.
+All five files reached EOF, with no incompatible files, no new conflicts and all ten
+earlier header and control diagnostics preserved. Calls and token totals stayed unchanged.
+The original database and rollouts were read only. This check excludes GUI and installation
+acceptance.
+
+For 0.5.12, `npm run verify` first caught a formatting difference. After formatting, the
+sandbox denied the Windows receiver test's credential-store probe (`CredReadW`, 0x80070005).
+The full command passed under normal user permissions with 1,262 Rust tests passed, ten
+ignored, 20 script tests and 35 UI tests. The debug build passed all 11 `test:headless`
+checks. `npm run check:docs`, `npm run test:docs` (44 tests) and `npm run build:docs`
+also exited 0. Tagged package builds run separately in CI.

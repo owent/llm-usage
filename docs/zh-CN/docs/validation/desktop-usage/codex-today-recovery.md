@@ -218,3 +218,37 @@ Windows x64 / Rust 1.99.1 上，0.3.7 的 `npm run verify` 通过：1,142 项 Ru
 临时产物位于 `build/codex-incompatible/`；原始来源只读，输出仅含允许提取的结构、
 版本及用量字段。验证完成后已删除含敏感信息的备份副本。这些检查不代表 GUI、安装
 或其他平台验收。
+
+<a id="paginated-subagent-headers"></a>
+
+## 分页子代理的会话头
+
+2026-12-13，本机数据库中有两份 Codex `0.177.3` 文件被标为不兼容，均未保存检查点。
+两个子代理都在写入调用记录前中止。解析器 10 把复制的父会话头记为
+`unexpected_session_meta`，把通信控制记录记为 `unknown_record_type`。
+由于没有可验证的用量，这两份文件都未通过兼容性检查。
+
+解析器 11 核对序号 0 和 1 处的[会话元数据](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/protocol/src/protocol.rs#L3599-L3673)。
+两个会话头都须采用分页历史，且根会话和 CLI 版本一致。第二个会话头须位于
+`subagent_history_start_ordinal` 之前，线程 ID 须与子线程的 `parent_thread_id`、
+`forked_from_id` 和创建子线程时指定的父线程一致。分段读取时仍保留子线程自己的身份和历史起点。
+新版格式读取器仅在载荷中只有一个布尔字段 `trigger_turn` 时识别
+[通信元数据](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/history/src/rollout_payload.rs#L500-L503)。
+其他结构及无关会话头仍会产生诊断。文件的版本依据仍为 `latest_fallback`。
+
+只读核对原始文件时，两份受影响的文件均无用量记录。同一父线程下的另外三份文件仍有
+126 次调用、13,721,347 个 token。按响应 ID 独立汇总的六个计数均与解析结果一致。
+在 Windows x64、Rust 1.100.1 环境下，三项新增的 `codex_parallel_compat` 测试在修复前
+失败，修复后通过。核心和集成专项共通过 395 项测试，退出码为 0。
+
+使用解析器 10 的 `real_verify_codex` 示例读取五份脱敏记录，复现了两份文件不兼容的问题。
+在隔离环境中两次运行 Windows 调试版可执行文件的 `--scan-once`，退出码均为 0。
+五份文件都读到末尾，不兼容文件数降至 0，未新增冲突，原有十条会话头和通信控制诊断全部保留。
+调用次数和 token 总量保持不变。原始数据库和会话文件均只读。本次检查未覆盖图形界面及安装流程。
+
+验证 0.5.12 时，`npm run verify` 首次发现一处格式差异。格式化后，沙箱拒绝了 Windows
+接收器测试对凭据库可用性的检查（`CredReadW`，0x80070005）。在正常用户权限下重跑
+完整命令通过，Rust 测试通过 1,262 项、忽略 10 项，脚本测试通过 20 项，界面测试通过
+35 项。调试版通过全部 11 项 `test:headless` 检查。`npm run check:docs`、
+`npm run test:docs`（44 项测试）和 `npm run build:docs` 也均以 0 退出。
+标签对应的安装包和便携包由 CI 单独构建。

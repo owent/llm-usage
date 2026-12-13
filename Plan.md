@@ -2,7 +2,7 @@
 
 <a id="桌面用量客户端执行计划"></a>
 
-Version: 0.5.11. Release dependencies and offline model data were reviewed on 2026-12-12.
+Version: 0.5.12. Release dependencies and offline model data were reviewed on 2026-12-12.
 Windows 11 x64 remains the first desktop target; Linux/macOS CI is retained.
 
 The documentation deployment is complete, as confirmed by the user. Completed delivery
@@ -275,6 +275,9 @@ Version 0.5.10 reads a zero-call paginated Codex continuation as an inherited pr
 Gemini 4 Neon reference, and refreshes dependencies and the December 8 offline model data.
 Version 0.5.11 recognizes Qoder CN format-1 history clears and Kimi Code environment bindings,
 keeps raw ZCode query sources out of diagnostics and adds GPT-6.3 Astra reference prices.
+Version 0.5.12 fixes [Codex subagent compatibility](docs/validation/desktop-usage/codex-today-recovery.md#paginated-subagent-headers),
+keeps recollection progress visible across page changes and hides the Copilot quota card
+when the latest local snapshot explicitly reports no premium quota.
 The tag workflow verifies all six platform/architecture packages and
 creates a draft; publish only after matching its source, notes and uploaded package sizes/digests.
 Both public mapping endpoints and real Windows automatic HTTPS refresh/restart were verified

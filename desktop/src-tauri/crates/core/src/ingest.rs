@@ -861,6 +861,7 @@ fn codex_inherited_carry_upgrade(
             | "codex-rollout-8"
             | "codex-rollout-9"
             | "codex-rollout-10"
+            | "codex-rollout-11"
     ) && codex_inherited_carry_match(old, event, carries)
 }
 
