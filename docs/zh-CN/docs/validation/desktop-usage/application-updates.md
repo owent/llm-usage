@@ -140,10 +140,38 @@ IPC；测试只在启动前写入自有本地缓存。
 最终测试后的原生进程检查仅发现此前的用户调试应用；自有更新/辅助程序和原生冒烟
 进程均已退出。测试未停止用户正在运行的应用，也未修改既有安装或真实来源文件。
 
+<a id="overview-installation-on-windows"></a>
+
+## Windows 总览页安装更新
+
+2026-12-14，基于 0.5.10（`9e317ec18`，Node 26.14.0、Rust 1.100.1、Tauri 2.13.0）
+的本地 Windows x64 调试构建升级到了公开发行的 0.5.12 便携版。总览和设置均调用
+`install_update`。此前，只要一次获取写锁失败或采集正在进行，就会返回
+`application_busy_retry_update`，界面随即提示重新下载。
+
+以下检查均以退出码 0 完成。测试隔离了来源、软件包副本和 SQLite 数据库。
+
+- `cargo test --manifest-path desktop/src-tauri/Cargo.toml --locked -p llm-usage-desktop`
+  使用 `update` 和 `scanner::` 筛选，分别通过 31 和 9 项测试，忽略一项原生通知测试。
+  覆盖自动采集、写锁竞争、手动采集、维护、超时、取消及重试。沙箱最初拒绝文件替换
+  （0x80070005）和 Node 子进程，相关检查在沙箱外通过。
+- `npm run test:ui` 通过 35 项测试。`npm run test:browser` 通过模拟 IPC 验证总览页
+  可重试安装，更新包出错时仍可重试下载。首次测试复用了已关闭通知的包，改用不同版本后验证了新通知。
+- 运行 `npm run build:web` 和 `cargo build --manifest-path desktop/src-tauri/Cargo.toml --locked --features tauri/custom-protocol -p llm-usage-desktop` 后，
+  `node desktop/tests/windows-update.mjs --exe desktop/src-tauri/target/debug/LLMUsage.exe`
+  验证总览按钮、合成包替换、重启及中断恢复。
+- `node build/application-updates/overview-public.mjs` 使用自动检查和下载。通过 SQLite 写事务
+  保持手动采集运行，此时点击安装仍保留已验证的更新包。再次点击时调度器占用写锁，
+  软件等待锁释放后重启，无需重新下载。WebView2 返回的版本为 0.5.12。数据库标记、设置、
+  原程序备份和无关文件均保留。本地报告见
+  `build/application-updates/public/1797241169987-25780/report.json`。
+
+起始版本是包含本次修复的本地构建。本次未验证两个公开发行版本之间的升级、NSIS 或其他操作系统。
+
 ## 验收限制
 
-公开最新版与运行版本相同，因此真实请求验证 `up_to_date`，未验证生产新版本下载。
-后续公开发行必须保留完整文件名、全部资产和 API 摘要，另行验证真实升级。此前没有
+最初的 0.2.2 检查返回 `up_to_date`。上文后续 Windows 检查验证了公开新版本下载。
+发行包必须保留完整文件名、全部资产和 API 摘要。此前没有
 新清单的便携归档需要先手动替换一次，才能采用此更新器。
 
 NSIS 生命周期预检查发现既有用户调试应用。脚本要求没有运行应用，本轮保留该进程，

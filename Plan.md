@@ -36,7 +36,7 @@ not prevent the completed desktop/documentation features from being used.
 | Qoder CN VS Code tokens | Installed 2.6.11 chat records do not contain token usage; only native request observations are recoverable. Agent/edit modes and token-bearing formats need independent native checks before extending this reader. |
 | Opaque model routes | Display mappings and the approval-review API price counterpart do not certify the model actually served. Qoder metadata still lacks token fields; model names and public prices cannot recover missing usage. |
 | Other F1 IDE candidates | Deferred where no testable installation/local usage records were found; JetBrains AI Assistant remains F1. Per-product/version limits are maintained in the [adapter matrix](docs/design/desktop-usage/adapters.md). |
-| Native update acceptance | A newer public-release upgrade, NSIS updater execution while the installed application is stopped, and Linux/macOS GUI updates retain separate acceptance conditions. Implemented update code and synthetic replacement checks do not complete those cases. |
+| Native update acceptance | A [local Windows x64 portable build upgraded to public 0.5.12](docs/validation/desktop-usage/application-updates.md#overview-installation-on-windows). Upgrades between two published builds, NSIS updates with the installed application stopped and Linux/macOS GUI updates remain separate checks. |
 
 Additional DPI, complete screen-reader use, host login/logout, OS wake measurements and
 macOS desktop hardware acceptance remain outside the active round. Their absence is not

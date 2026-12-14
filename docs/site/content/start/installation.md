@@ -70,7 +70,9 @@ existing executable path and a backup under `.llmusage-update/backup`, preservin
 files at the package root. Keep personal files outside package-managed subdirectories.
 New portable archives contain `llmusage-package.json`; keep the complete package together.
 Raw executables without a verified package identity cannot choose an automatic update.
-If collection/maintenance is running, finish it and retry installation. Replacement failures restore the
+When you click to install, the app pauses automatic collection and waits briefly for the
+database. If the app is still busy, let collection or maintenance finish and click the
+same button again. The verified download is kept. Replacement failures restore the
 original files; an interrupted portable update is recovered on the next GUI launch.
 If the main Windows executable is missing after interruption, open the retained
 `.llmusage-update/helper.exe` to recover and restart.

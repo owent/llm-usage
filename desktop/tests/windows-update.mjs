@@ -86,14 +86,14 @@ async function ipc(cmd, args = {}) {
   return page.evaluate(({ cmd, args }) => window.__TAURI_INTERNALS__.invoke(cmd, args), { cmd, args });
 }
 
-async function waitStatus(phase) {
+async function waitStatus(...phases) {
   for (let i = 0; i < 300; i++) {
     const value = await ipc('update_status');
     if (value.phase === 'error') throw new Error(value.error);
-    if (value.phase === phase) return value;
+    if (phases.includes(value.phase)) return value;
     await pause(100);
   }
-  throw new Error(`Update status did not reach ${phase}`);
+  throw new Error(`Update status did not reach ${phases.join(' or ')}`);
 }
 
 async function close() {
@@ -119,7 +119,10 @@ try {
   await launch();
   assert.equal((await ipc('update_status')).package_kind, 'portable');
   await ipc('check_update');
-  const checked = await waitStatus('up_to_date');
+  const checked = await waitStatus('up_to_date', 'available');
+  if (checked.phase === 'available') {
+    assert.equal(checked.asset_name, `LLMUsage-${checked.version}-windows-${arch}-portable.tar.zst`);
+  }
   assert.ok(checked.last_checked_ms);
   assert.equal(checked.current_version, version);
   const saved = await ipc('get_settings');
@@ -152,7 +155,7 @@ try {
   assert.equal(ready.version, nextVersion);
   assert.ok(ready.last_checked_ms, 'check deadline survives restart');
   const exited = once(child, 'exit');
-  const install = ipc('install_update').catch(error => {
+  const install = page.getByTestId('update-notice').getByTestId('install-update').click().catch(error => {
     if (!/closed|destroyed|Target/i.test(String(error))) throw error;
   });
   let exitTimer;
@@ -176,7 +179,7 @@ try {
   assert.equal(retained.prepare('SELECT value FROM update_acceptance').get().value, 'retained usage sentinel');
   assert.deepEqual(JSON.parse(retained.prepare("SELECT value FROM settings WHERE key='app_settings'").get().value).updates, { schedule: 'manual', auto_download: false, system_notifications: false });
   retained.close();
-  operations.push({ check: 'real update IPC, helper exit wait, in-place replacement, backup, restart, unrelated file and SQLite preservation',
+  operations.push({ check: 'Overview install click, real update IPC, helper exit wait, in-place replacement, backup, restart, unrelated file and SQLite preservation',
     artifact: 'synthetic native executable, injected completed portable archive', ready, phase: journal.phase });
   await close();
   journal.phase = 'applying';

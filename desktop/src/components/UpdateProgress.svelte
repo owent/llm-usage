@@ -8,7 +8,9 @@
     && ['download', 'install'].includes(updateState.errorAction ?? '')
     && updateState.errorVersion === (status?.version ?? null)
     && updateState.errorAsset === (status?.asset_name ?? null));
-  const hasError = $derived(Boolean(status?.error) || packageActionError);
+  const installBusy = $derived(updateState.errorAction === 'install' && updateState.error === 'application_busy_retry_update');
+  const error = $derived((installBusy ? '' : updateState.error) || status?.error);
+  const hasError = $derived(Boolean(status?.error) || (packageActionError && !installBusy));
 </script>
 
 <div class="update-progress" data-testid="update-progress">
@@ -29,8 +31,10 @@
     {#if status.asset_name}<p class="asset">{status.asset_name}</p>{/if}
     {#if status.notification_error}<p role="status" data-testid="update-notification-warning">{t(status.notification_error === 'notification_attempt_limit' ? 'updates.notificationLimit' : 'updates.notificationWarning')}</p>{/if}
   {/if}
-  {#if status?.error || updateState.error}
-    <p class="error" role="alert">{t('updates.error', { message: updateState.error || status?.error || '' })}</p>
+  {#if error}
+    <p class="error" role="alert">{t('updates.error', { message: error })}</p>
+  {:else if installBusy && packageActionError && status?.phase === 'ready'}
+    <p role="status">{t('updates.installBusy')}</p>
   {/if}
   {#if status?.previous_error && status.previous_error !== status.error}
     <p class="error" role="alert">{t('updates.error', { message: status.previous_error })}</p>

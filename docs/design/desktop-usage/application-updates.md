@@ -18,6 +18,8 @@ click. A global notice and Settings > Software updates show version, package typ
 bytes, total bytes, progress, cancellation and errors. Switching pages preserves progress.
 Successful checks display their time. Settings changes save automatically.
 
+A busy application keeps the verified package ready. Both the notice and Settings explain
+when to retry installation and keep the install action available without another download.
 A download or installation error for the current package changes Download update to Retry
 update download. If an installation request fails while the status remains ready, this retry
 action replaces Install update or Restart and update. It starts the download flow again;
@@ -165,8 +167,12 @@ backup link and rename. Directory changes still require journal recovery between
 If an interrupted Windows replacement leaves the main executable missing, open the retained
 `.llmusage-update/helper.exe` to restore the original files and launch the application.
 
-Installation is refused while collection or database maintenance runs. Restart retains
-the current data directory; headless/background integration keeps the same executable
+Installation requires idle collection and exclusive access to the database writer. After an explicit
+click, pause automatic collection cooperatively and wait up to ten seconds for it and
+the current writer to finish. Keep the wait cancellable and block new collection and
+maintenance during preparation. Leave manual collection and database maintenance
+undisturbed. If either is active or the wait expires, return to the ready state.
+Restart retains the current data directory. Headless and background tasks keep the same executable
 path. Disk-space, permission, antivirus locking, helper launch, timeout, hash, extraction,
 installer and relaunch failures are shown explicitly, including saved helper failures after
 relaunch. Cancellation is available during check/download/preparation, before any files are

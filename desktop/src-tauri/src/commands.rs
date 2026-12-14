@@ -1596,7 +1596,7 @@ fn run_zed_recollect(
     .map_err(|e| err("zed_recollect", e.to_string()))
 }
 
-struct CleanupRun<'a>(&'a AppState);
+pub(crate) struct CleanupRun<'a>(pub(crate) &'a AppState);
 impl Drop for CleanupRun<'_> {
     fn drop(&mut self) {
         self.0

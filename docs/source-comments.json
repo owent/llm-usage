@@ -52885,7 +52885,7 @@
       ]
     },
     "desktop/src-tauri/src/commands.rs": {
-      "codeHash": "57ffbff0d9103dd31b9205c79b2edb23464c08ca94f84062b86876916e5aafb0",
+      "codeHash": "b6d28f4349778b1de4fd8e211989192946779a33022643a21d7372321d863a2e",
       "comments": [
         {
           "id": "e51b6015b03f1ad3",
@@ -54901,7 +54901,7 @@
       ]
     },
     "desktop/src-tauri/src/scanner.rs": {
-      "codeHash": "3d1e12359e8dcfc94e2b0813d17a312c1f1373ca8ad8e499d0514875ee7f2c9f",
+      "codeHash": "9549ba3c1782e7e2295b90290b6fcaba6a92f4c4c29f7bae7b2d77ad7b4a8d9d",
       "comments": [
         {
           "id": "af3d9107ad75c71d",
@@ -58203,7 +58203,7 @@
       ]
     },
     "desktop/tests/browser-smoke.mjs": {
-      "codeHash": "bf69b11925f838b058f00161ca9ba8acb51c8fa8657ea49568688f1370721893",
+      "codeHash": "8795a7da6d39cce228f788fd9c16e04b2c87a1e6e767150276d01f2f73f9460d",
       "comments": [
         {
           "id": "5ba4dca837379ee2",

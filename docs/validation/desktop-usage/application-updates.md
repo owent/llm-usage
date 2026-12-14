@@ -165,11 +165,41 @@ After the final test, a native process inspection found only the preexisting use
 application; owned update/helper and native-smoke processes had exited. Tests did not stop
 the user's running application or alter an existing installation or real source files.
 
+## Overview installation on Windows
+
+On 2026-12-14 a local Windows x64 debug build based on 0.5.10 (`9e317ec18`, Node 26.14.0,
+Rust 1.100.1, Tauri 2.13.0) upgraded to the public 0.5.12 portable release. Overview and
+Settings both call `install_update`. Previously a single failed writer lock attempt or an
+active scan returned `application_busy_retry_update` and the UI offered another download.
+
+The following checks exited 0. Tests used isolated sources, package copies and SQLite databases.
+
+- `cargo test --manifest-path desktop/src-tauri/Cargo.toml --locked -p llm-usage-desktop`
+  with the `update` and `scanner::` filters passed 31 and 9 tests respectively. One native
+  notification test was ignored. Cases cover automatic collection, writer contention,
+  manual collection, maintenance, timeout, cancellation and retry. The sandbox initially
+  denied file replacement (0x80070005) and Node child processes. The affected checks
+  passed outside the sandbox.
+- `npm run test:ui` passed 35 tests. `npm run test:browser` used simulated IPC to verify
+  installation retry on Overview and download retry for actual package failures. The
+  first test reused a dismissed package. A distinct version exercised the new notice.
+- After `npm run build:web` and `cargo build --manifest-path desktop/src-tauri/Cargo.toml --locked --features tauri/custom-protocol -p llm-usage-desktop`,
+  `node desktop/tests/windows-update.mjs --exe desktop/src-tauri/target/debug/LLMUsage.exe`
+  verified the Overview button, synthetic replacement, restart and interrupted recovery.
+- `node build/application-updates/overview-public.mjs` used automatic checks and downloads.
+  A manual scan held open with an SQLite write transaction left the verified package ready.
+  A second click while the scheduler writer was blocked waited for release, then restarted
+  without another download. WebView2 reported 0.5.12. The database marker, settings,
+  original executable backup and unrelated file survived. See the local report in
+  `build/application-updates/public/1797241169987-25780/report.json`.
+
+The starting build included the fix locally. This check does not cover two published
+builds, NSIS or other operating systems.
+
 ## Acceptance limits
 
-The public latest version equals the running version, so the live request verifies
-`up_to_date`, not a production newer-version download. A future public release must retain
-the exact names, complete assets and API digests, and needs a separate real upgrade check.
+The initial 0.2.2 check returned `up_to_date`. The later Windows check above verified
+a newer public download. Releases must retain exact names, complete assets and API digests.
 Previously released portable archives without the new marker need one manual replacement
 before using this updater.
 

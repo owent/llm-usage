@@ -774,6 +774,55 @@ pub fn cancel_update(service: tauri::State<'_, UpdateService>) -> Result<(), Str
     Ok(())
 }
 
+const APPLICATION_BUSY: &str = "application_busy_retry_update";
+
+struct InstallAccess<'a> {
+    _writer: std::sync::MutexGuard<'a, llm_usage_core::storage::Storage>,
+    _pause: crate::power::PauseIntent<'a>,
+    _maintenance: crate::commands::CleanupRun<'a>,
+}
+
+fn wait_for_install_access<'a>(
+    state: &'a AppState,
+    service: &UpdateService,
+    timeout: Duration,
+) -> Result<InstallAccess<'a>, String> {
+    if state.clear_job_running.load(Ordering::SeqCst) || !state.cleanup_control.begin() {
+        return Err(APPLICATION_BUSY.into());
+    }
+    let maintenance = crate::commands::CleanupRun(state);
+    state.clear_job_running.store(true, Ordering::SeqCst);
+    let pause = crate::power::PauseIntent::new(&state.automatic_pause_requests);
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        cancelled(service)?;
+        let running = {
+            let refresh = state.refresh.lock().unwrap();
+            if refresh.running && refresh.trigger == "manual" {
+                return Err(APPLICATION_BUSY.into());
+            }
+            refresh.running
+        };
+        if !running {
+            match state.storage.try_lock() {
+                Ok(writer) => {
+                    return Ok(InstallAccess {
+                        _writer: writer,
+                        _pause: pause,
+                        _maintenance: maintenance,
+                    });
+                }
+                Err(std::sync::TryLockError::WouldBlock) => {}
+                Err(std::sync::TryLockError::Poisoned(_)) => return Err(APPLICATION_BUSY.into()),
+            }
+        }
+        if std::time::Instant::now() >= deadline {
+            return Err(APPLICATION_BUSY.into());
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
 #[tauri::command]
 pub async fn install_update(
     app: tauri::AppHandle,
@@ -782,41 +831,30 @@ pub async fn install_update(
     let state = Arc::clone(&state);
     tauri::async_runtime::spawn_blocking(move || {
         let service = app.state::<UpdateService>();
-        let _writer = state
-            .storage
-            .try_lock()
-            .map_err(|_| "application_busy_retry_update".to_string())?;
-        if state.refresh.lock().unwrap().running
-            || state.clear_job_running.load(Ordering::SeqCst)
-            || !state.cleanup_control.begin()
-        {
-            return Err("application_busy_retry_update".into());
-        }
-        struct Maintenance<'a>(&'a llm_usage_core::cancellation::OperationControl);
-        impl Drop for Maintenance<'_> {
-            fn drop(&mut self) {
-                self.0.finish();
-            }
-        }
-        let _maintenance = Maintenance(&state.cleanup_control);
-        let _pause = crate::power::PauseIntent::new(&state.automatic_pause_requests);
         let (candidate, identity, cache) = {
-            let mut op = service
-                .inner
-                .try_lock()
-                .map_err(|_| "update_operation_running".to_string())?;
+            let mut op = service.inner.lock().unwrap();
             if op.status.phase != "ready" {
                 return Err("update_not_ready".into());
             }
+            let candidate = op.candidate.clone().ok_or("no_update_available")?;
+            let identity = op
+                .identity
+                .clone()
+                .ok_or("update_package_identity_unknown")?;
             op.status.phase = "verifying".into();
             service.cancel.store(false, Ordering::SeqCst);
-            (
-                op.candidate.clone().ok_or("no_update_available")?,
-                op.identity
-                    .clone()
-                    .ok_or("update_package_identity_unknown")?,
-                op.cache.clone(),
-            )
+            (candidate, identity, op.cache.clone())
+        };
+        let _access = match wait_for_install_access(&state, &service, Duration::from_secs(10)) {
+            Ok(access) => access,
+            Err(error) => {
+                service.inner.lock().unwrap().status.phase = "ready".into();
+                return if error == "update_cancelled" {
+                    Ok(())
+                } else {
+                    Err(error)
+                };
+            }
         };
         match update_package::prepare_and_launch(
             &identity,
@@ -843,6 +881,79 @@ pub async fn install_update(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn install_state(name: &str) -> Arc<AppState> {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../build/application-updates/rust")
+            .join(format!(
+                "{name}-{}-{}.sqlite",
+                std::process::id(),
+                crate::scanner::now_ms()
+            ));
+        Arc::new(AppState::init(path, "update-test", false).unwrap())
+    }
+
+    #[test]
+    fn install_waits_for_automatic_collection_and_transient_writers() {
+        let state = install_state("wait");
+        let service = UpdateService::default();
+        for collecting in [true, false] {
+            {
+                let mut refresh = state.refresh.lock().unwrap();
+                refresh.running = collecting;
+                refresh.trigger = "startup".into();
+            }
+            std::thread::scope(|scope| {
+                let writer = state.storage.lock().unwrap();
+                let worker = scope.spawn(|| {
+                    let _access =
+                        wait_for_install_access(&state, &service, Duration::from_secs(5)).unwrap();
+                    assert!(!state.refresh.lock().unwrap().running);
+                    assert!(state.storage.try_lock().is_err());
+                    assert!(!state.cleanup_control.begin());
+                    assert!(state.clear_job_running.load(Ordering::SeqCst));
+                });
+                let start = std::time::Instant::now();
+                while state.automatic_pause_requests.load(Ordering::SeqCst) == 0 {
+                    assert!(start.elapsed() < Duration::from_secs(5));
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+                drop(writer);
+                state.refresh.lock().unwrap().running = false;
+                worker.join().unwrap();
+            });
+            assert_eq!(state.automatic_pause_requests.load(Ordering::SeqCst), 0);
+            assert!(!state.clear_job_running.load(Ordering::SeqCst));
+        }
+    }
+
+    #[test]
+    fn install_preserves_manual_collection_and_maintenance_and_releases_failed_attempts() {
+        let state = install_state("busy");
+        let service = UpdateService::default();
+        let attempt = || wait_for_install_access(&state, &service, Duration::ZERO);
+        assert!(state.cleanup_control.begin());
+        assert_eq!(attempt().err().as_deref(), Some(APPLICATION_BUSY));
+        assert!(!state.cleanup_control.begin());
+        state.cleanup_control.finish();
+        {
+            let mut refresh = state.refresh.lock().unwrap();
+            refresh.running = true;
+            refresh.trigger = "manual".into();
+        }
+        assert_eq!(attempt().err().as_deref(), Some(APPLICATION_BUSY));
+        assert!(state.refresh.lock().unwrap().running);
+        state.refresh.lock().unwrap().running = false;
+        let writer = state.storage.lock().unwrap();
+        assert_eq!(attempt().err().as_deref(), Some(APPLICATION_BUSY));
+        service.cancel.store(true, Ordering::SeqCst);
+        assert_eq!(attempt().err().as_deref(), Some("update_cancelled"));
+        assert_eq!(state.automatic_pause_requests.load(Ordering::SeqCst), 0);
+        assert!(!state.clear_job_running.load(Ordering::SeqCst));
+        drop(writer);
+        service.cancel.store(false, Ordering::SeqCst);
+        assert!(attempt().is_ok());
+    }
 
     fn feed_fixture() -> (serde_json::Value, i64) {
         let generated = "2026-10-09T00:00:00.000Z";

@@ -149,6 +149,7 @@ fn run_refresh_in_context(
             return None;
         }
         refresh.running = true;
+        refresh.trigger = trigger.as_str().to_string();
         state.disabled_during_scan.lock().unwrap().clear();
         refresh.progress_percent = 0;
         refresh.eta_seconds = None;
@@ -168,7 +169,6 @@ fn run_refresh_in_context(
     {
         let mut refresh = state.refresh.lock().unwrap();
         refresh.started_ms = now_ms();
-        refresh.trigger = trigger.as_str().to_string();
         refresh.instances.clear();
     }
     let now = now_ms();

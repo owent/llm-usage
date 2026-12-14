@@ -47,7 +47,19 @@ const notificationLimits: Record<string, string> = {
   'pt-BR': 'As tentativas de notificação do sistema para esta versão foram encerradas. Você ainda pode ver, baixar e instalar a atualização aqui.',
   ru: 'Повторные попытки отправки системного уведомления для этой версии прекращены. Здесь по-прежнему можно посмотреть, загрузить и установить обновление.',
 };
+const installBusy: Record<string, string> = {
+  'zh-CN': '软件正忙，请稍后重试安装，无需重新下载。',
+  'zh-TW': '軟體忙碌中，請稍後重試安裝，無須重新下載。',
+  en: 'The app is busy. Try installing again shortly. No new download is needed.',
+  ja: 'アプリは処理中です。しばらくしてからもう一度インストールしてください。再ダウンロードは不要です。',
+  ko: '앱이 작업 중입니다. 잠시 후 다시 설치해 주세요. 다시 다운로드할 필요는 없습니다.',
+  es: 'La aplicación está ocupada. Vuelve a intentar la instalación en unos momentos. No hace falta descargar la actualización de nuevo.',
+  fr: 'L’application est occupée. Réessayez l’installation dans un instant. Il est inutile de télécharger à nouveau la mise à jour.',
+  de: 'Die App ist beschäftigt. Versuchen Sie die Installation gleich noch einmal. Ein erneuter Download ist nicht nötig.',
+  'pt-BR': 'O aplicativo está ocupado. Tente instalar novamente em instantes. Não é necessário baixar a atualização de novo.',
+  ru: 'Приложение занято. Повторите установку чуть позже. Скачивать обновление заново не нужно.',
+};
 export const updateCatalogs = Object.fromEntries(Object.entries(phrases).map(([locale, values]) => {
   if (values.length !== keys.length) throw new Error(`Incomplete update translations: ${locale}`);
-  return [locale, {...Object.fromEntries(keys.map((key, index) => [`updates.${key}`, values[index]])), 'updates.kind.development': development[locale][0], 'updates.developmentHint': development[locale][1], 'updates.systemNotifications': notifications[locale][0], 'updates.notificationHint': notifications[locale][1], 'updates.notificationWarning': notifications[locale][2], 'updates.notificationLimit': notificationLimits[locale]}];
+  return [locale, {...Object.fromEntries(keys.map((key, index) => [`updates.${key}`, values[index]])), 'updates.kind.development': development[locale][0], 'updates.developmentHint': development[locale][1], 'updates.systemNotifications': notifications[locale][0], 'updates.notificationHint': notifications[locale][1], 'updates.notificationWarning': notifications[locale][2], 'updates.notificationLimit': notificationLimits[locale], 'updates.installBusy': installBusy[locale]}];
 })) as Record<string, Record<string, string>>;
