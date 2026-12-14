@@ -90,13 +90,14 @@ prompts Install update or Restart and update. Installation always needs an expli
 click. A global notice and Settings &gt; Software updates show version, package type, downloaded
 bytes, total bytes, progress, cancellation and errors. Switching pages preserves progress.
 Successful checks display their time. Settings changes save automatically.</p>
-<p>A busy application keeps the verified package ready. Both the notice and Settings explain
-when to retry installation and keep the install action available without another download.
-A download or installation error for the current package changes Download update to Retry
-update download. If an installation request fails while the status remains ready, this retry
-action replaces Install update or Restart and update. It starts the download flow again;
-successful download and verification restore the explicit installation action. Check or
-cancellation errors remain visible without replacing the installation action for a ready
+<p>If installation returns <code>application_busy_retry_update</code>, the verified package stays ready.
+Both the notice and Settings keep Install update or Restart and update available and
+prompt the user to retry installation later without downloading the package again.</p>
+<p>If the current package fails to download, Download update changes to Retry update
+download. If installation fails for a reason other than a busy application, Retry
+update download replaces the install button even if the package still shows as ready.
+After the new download passes verification, the user must click the install button again.
+Check or cancellation errors remain visible without replacing the installation action for a ready
 package. A previous helper error retained after a later successful check does not replace the
 actions for the current status.</p>
 <p>The settings section is Software updates in English, <code>软件更新</code> in Simplified Chinese and
