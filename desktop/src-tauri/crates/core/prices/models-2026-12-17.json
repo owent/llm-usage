@@ -1,6 +1,61 @@
 {
-  "verified_at": "2026-12-12",
+  "verified_at": "2026-12-17",
   "models": [
+    {
+      "id": "minimax-m4-highspeed",
+      "aliases": [],
+      "provider_id": "minimax",
+      "pricing_available": true,
+      "source_urls": [
+        "https://platform.minimax.io/docs/pricing/overview",
+        "https://platform.minimax.cn/docs/pricing/overview",
+        "https://x.com/MiniMax_AI/status/2132492682094133596"
+      ],
+      "note": "MiniMax standard pay-as-you-go rates for the global and China endpoints."
+    },
+    {
+      "id": "deepseek-flash",
+      "aliases": [],
+      "provider_id": "deepseek",
+      "pricing_available": false,
+      "source_urls": [
+        "https://api-docs.deepseek.com/news/news261214/",
+        "https://api-docs.deepseek.com/quick_start/pricing/"
+      ],
+      "note": "Official DeepSeek API routing ID for V4.1-Flash-1214. Pricing depends on peak hours and Chinese public holidays."
+    },
+    {
+      "id": "deepseek-v4-flash",
+      "aliases": [],
+      "provider_id": "deepseek",
+      "pricing_available": false,
+      "source_urls": [
+        "https://api-docs.deepseek.com/news/news261214/",
+        "https://api-docs.deepseek.com/quick_start/pricing/"
+      ],
+      "note": "Legacy model ID. DeepSeek currently routes calls to V4.1 Flash. Historical identity remains separate."
+    },
+    {
+      "id": "deepseek-v4-flash-vision-exp",
+      "aliases": [],
+      "provider_id": "deepseek",
+      "pricing_available": false,
+      "source_urls": [
+        "https://api-docs.deepseek.com/news/news261214/",
+        "https://api-docs.deepseek.com/quick_start/pricing/"
+      ],
+      "note": "Legacy vision model ID. DeepSeek currently routes calls to V4.1 Flash. Historical identity remains separate."
+    },
+    {
+      "id": "deepseek-v4.1-flash-1214",
+      "aliases": [],
+      "provider_id": "alibaba",
+      "pricing_available": false,
+      "source_urls": [
+        "https://docs.modelstudio.console.alibabacloud.com/en/model-studio/deepseek-v4-1-flash"
+      ],
+      "note": "Alibaba Cloud Model Studio snapshot ID. Rates depend on deployment scope, region and peak hours."
+    },
     {
       "id": "gpt-6.3-astra",
       "aliases": [],

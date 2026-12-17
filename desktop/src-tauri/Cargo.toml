@@ -1,6 +1,6 @@
 [package]
 name = "llm-usage-desktop"
-version = "0.5.12"
+version = "0.5.13"
 description = "llm-usage desktop client"
 edition = "2021"
 rust-version = "1.92"
@@ -11,14 +11,14 @@ members = ["crates/core"]
 default-members = [".", "crates/core"]
 
 [build-dependencies]
-tauri-build = { version = "^2.8.0", features = [] }
+tauri-build = { version = "^2.8.1", features = [] }
 
 [[bin]]
 name = "LLMUsage"
 path = "src/main.rs"
 
 [dependencies]
-tauri = { version = "^2.13.0", features = [] }
+tauri = { version = "^2.13.1", features = [] }
 serde = { version = "^1.0.230", features = ["derive"] }
 serde_json = { version = "^1.0.157" }
 rusqlite = { version = "^0.44.0", features = ["bundled"] }
@@ -31,12 +31,12 @@ fs4 = { version = "^1.1.1" }
 flate2 = { version = "^1.1.11" }
 # Edit JSONC by value ranges; unrelated configuration and comments stay intact.
 jsonc-parser = { version = "^0.34.2", features = ["serde"] }
-toml_edit = { version = "^0.25.21", features = ["serde"] }
+toml_edit = { version = "^0.25.22", features = ["serde"] }
 # ureq: F2 HTTPS GET refresh of models.dev api.json (rustls, no local-data upload, bounded response).
 ureq = "^3.6.0"
 semver = "^1.0.28"
 sha2 = "^0.11.3"
-tar = "^0.4.46"
+tar = "^0.4.47"
 zstd = { version = "^0.14.5", default-features = false }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
@@ -56,7 +56,7 @@ mac-usernotifications = "^0.3.1"
 tokio = { version = "^1.54.2", features = ["rt", "time"] }
 
 [target.'cfg(windows)'.dependencies]
-tauri = { version = "^2.13.0", features = ["tray-icon"] }
+tauri = { version = "^2.13.1", features = ["tray-icon"] }
 windows = { version = "^0.101.0", features = ["Win32_System_Com", "Win32_System_TaskScheduler", "Win32_System_Variant", "Win32_System_Ole", "Win32_System_Registry", "Win32_System_Power", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_System_WinRT", "Data_Xml_Dom", "UI_Notifications"] }
 
 [profile.release]

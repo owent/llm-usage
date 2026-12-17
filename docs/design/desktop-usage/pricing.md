@@ -65,6 +65,18 @@ and [research post](https://research.meta.ai/blog/muse-ember-1-1) disagree about
 Standard input, cached input and output are explicitly free December 8–14. December 15
 remains unpriced. Rates from December 16 are USD 0.07, 0.002 and 0.35 per million tokens.
 
+The December 17 catalogue and `seed-2026-12-17.json` add MiniMax-M4-Highspeed.
+From the December 14 API launch, standard input, cache reads and output per million tokens
+cost USD 1.60, 0.10 and 6.20 on the [global endpoint](https://platform.minimax.io/docs/pricing/overview)
+and CNY 10.00, 0.60 and 40.00 on the [China endpoint](https://platform.minimax.cn/docs/pricing/overview).
+Partner hosting and subscription plans have separate rates.
+
+The catalogue keeps DeepSeek's current routing ID, its two legacy IDs and the Alibaba Cloud
+snapshot ID separate. The bundled snapshot leaves their prices unspecified because the
+suppliers apply peak and off-peak schedules. See the
+[DeepSeek API table](https://api-docs.deepseek.com/quick_start/pricing/) and
+[Alibaba Cloud Model Studio model page](https://docs.modelstudio.console.alibabacloud.com/en/model-studio/deepseek-v4-1-flash).
+
 <a id="调研范围与方法"></a>
 
 ## Research scope and method

@@ -69,6 +69,12 @@ Complete lines can commit; remainder marked interrupted, source schedule stays d
 uses at most half the remaining per-file time to leave parsing/commit time. Pause/expiry
 rolls back unaccepted batches. Newline searches examine newly read bytes only.
 
+During an ordinary manual or automatic refresh, a Codex instance that reaches a file
+window limit and commits cursor progress continues within the same refresh. Only unfinished
+instances resume. They share the original 30-second source limit across passes and keep
+the automatic round deadline. The refresh sums counts across passes and uses the final
+status for scheduling. If progress stops or time runs out, the instance remains due.
+
 During recollection after clearing, a source read deadline stops parsing. Completed reads
 can still commit their events and cursors in one transaction, subject to cancellation and source
 enablement checks. Later passes skip completed files and resume incomplete windows from committed

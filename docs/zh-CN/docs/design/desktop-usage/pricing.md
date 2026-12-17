@@ -58,6 +58,17 @@ GLM-5.4 为 12 月 2 日，MiniMax-M4 为 12 月 3 日，Qwen4-35B-A3B 为 12 �
 12 月 15 日费率说法不一致。12 月 8 至 14 日的标准输入、缓存读取和输出明确免费，
 15 日保持未计价，16 日起每百万 token 分别为 0.07、0.002、0.35 美元。
 
+12 月 17 日的目录和 `seed-2026-12-17.json` 新增 MiniMax-M4-Highspeed。
+从 12 月 14 日 API 上线起，标准输入、缓存读取和输出每百万 token 的
+[国际站](https://platform.minimax.io/docs/pricing/overview)价格分别为 1.60、0.10、6.20 美元，
+[中国站](https://platform.minimax.cn/docs/pricing/overview)价格分别为 10.00、0.60、40.00 元。
+合作方托管和订阅套餐各有独立费率。
+
+目录分别保留 DeepSeek 的当前路由 ID、两个旧版 ID 和阿里云模型快照 ID。
+供应商按高峰和空闲时段计费，内置快照暂不提供价格。参见
+[DeepSeek API 价格表](https://api-docs.deepseek.com/quick_start/pricing/)和
+[阿里云模型服务页面](https://docs.modelstudio.console.alibabacloud.com/en/model-studio/deepseek-v4-1-flash)。
+
 <a id="research-scope-and-method"></a>
 
 ## 调研范围与方法

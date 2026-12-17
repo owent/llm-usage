@@ -15,6 +15,61 @@ fn event(model: &str) -> PricingEvent {
         ..Default::default()
     }
 }
+
+#[test]
+fn december_highspeed_rates_follow_region_and_start_date() {
+    let (_dir, storage) = temp_storage("minimax-highspeed");
+    let now = ts("2026-12-17T00:00:00Z");
+    for stamp in [now, now + 1] {
+        storage.ensure_seed_price_snapshot(stamp).unwrap();
+    }
+    let book = storage.load_price_book().unwrap();
+    let mut e = event("MiniMax-M4-Highspeed");
+    e.provider_id = Some("minimax".into());
+    e.input_cache_read = Some(1_000_000);
+    e.input_total = Some(2_000_000);
+    for (region, currency, total, cache) in [("global", "USD", 790, 10), ("cn", "CNY", 5060, 60)] {
+        let mut options = EstimateOptions::default();
+        options
+            .provider_channels
+            .insert("minimax".into(), (region.into(), "api".into()));
+        e.occurred_at_ms = ts("2026-12-13T23:59:59Z");
+        assert_eq!(
+            book.estimate_at_time(&e, &options),
+            EventEstimate::Unpriced(UnpricedReason::NoPriceRow)
+        );
+        e.occurred_at_ms += 1000;
+        let EventEstimate::Priced(rate) = book.estimate_at_time(&e, &options) else {
+            panic!("missing MiniMax-M4-Highspeed rate for {region}");
+        };
+        assert_eq!(
+            (
+                rate.currency.as_str(),
+                rate.total_amount_minor,
+                rate.cache_read_amount_minor
+            ),
+            (currency, total, Some(cache))
+        );
+    }
+    for model in [
+        "deepseek-flash",
+        "deepseek-v4-flash",
+        "deepseek-v4-flash-vision-exp",
+        "deepseek-v4.1-flash-1214",
+    ] {
+        assert!(offline_model_catalog()
+            .iter()
+            .any(|m| m.id == model && !m.pricing_available));
+        assert_eq!(reference_model_key_at(model, now), model);
+        let mut e = event(model);
+        e.occurred_at_ms = now;
+        assert_eq!(
+            book.estimate_at_time(&e, &EstimateOptions::default()),
+            EventEstimate::Unpriced(UnpricedReason::NoPriceRow)
+        );
+    }
+}
+
 #[test]
 fn december_astra_and_ember_respect_identity_date_and_context() {
     let (_dir, storage) = temp_storage("december-astra");

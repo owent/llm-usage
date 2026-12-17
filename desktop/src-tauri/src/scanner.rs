@@ -95,7 +95,7 @@ pub fn run_refresh_after_clear(state: &Arc<AppState>) -> Result<(), String> {
         .unwrap_or_else(|| Err("Re-collection could not start".into()))
 }
 
-fn merge_recollection_summary(
+fn merge_scan_summary(
     summaries: &mut Vec<RefreshInstanceSummary>,
     mut next: RefreshInstanceSummary,
 ) {
@@ -268,8 +268,22 @@ fn run_refresh_in_context(
     let mut resume = BTreeSet::new();
     let recollection = after_clear.then(RecollectionProgress::default);
     let mut pairs = adapters.chunks(2).enumerate();
+    let mut codex_retry: Option<usize> = None;
+    let mut codex_budget = DEFAULT_SOURCE_TIME_BUDGET;
     loop {
-        let Some((pair_index, pair)) = pairs.next() else {
+        let (adapter_index, pair) = if let Some(index) = codex_retry.take() {
+            // Finish committed Codex windows before another adapter can claim an
+            // unvisited manual file. Keep the original source and round limits.
+            active_filter = Some(std::mem::take(&mut resume));
+            pass_now = now_ms().max(pass_now + 1);
+            (index, &adapters[index..=index])
+        } else if let Some((pair_index, pair)) = pairs.next() {
+            if !after_clear && pass_now != now {
+                active_filter = include.clone();
+                pass_now = now;
+            }
+            (pair_index * 2, pair)
+        } else {
             if resume.is_empty() {
                 break;
             }
@@ -280,7 +294,6 @@ fn run_refresh_in_context(
             pairs = adapters.chunks(2).enumerate();
             continue;
         };
-        let adapter_index = pair_index * 2;
         if trigger != TriggerKind::Manual
             && (!automatic_allowed(state)
                 || scan_clock.elapsed() >= std::time::Duration::from_secs(300))
@@ -334,6 +347,10 @@ fn run_refresh_in_context(
                     config.limits.jsonl.time_budget =
                         Some(DEFAULT_SOURCE_TIME_BUDGET.min(remaining));
                 }
+                if !after_clear && adapter.adapter_id() == "codex" {
+                    let budget = &mut config.limits.jsonl.time_budget;
+                    *budget = Some(budget.map_or(codex_budget, |limit| limit.min(codex_budget)));
+                }
                 llm_usage_core::adapters::framework::ParallelScanRequest {
                     adapter: adapter.as_ref(),
                     context: llm_usage_core::adapters::routing::context_for_adapter(
@@ -351,6 +368,7 @@ fn run_refresh_in_context(
             .collect();
         let allowed_state = Arc::clone(state);
         let source_state = Arc::clone(state);
+        let pass_start = std::time::Instant::now();
         let results = llm_usage_core::adapters::framework::run_adapter_scans_parallel_with_progress(
             &state.storage,
             &requests,
@@ -366,7 +384,11 @@ fn run_refresh_in_context(
             })),
             recollection.as_ref(),
         );
-        for (adapter, result) in pair.iter().zip(results) {
+        for (offset, (adapter, result)) in pair.iter().zip(results).enumerate() {
+            let codex = !after_clear && adapter.adapter_id() == "codex";
+            if codex {
+                codex_budget = codex_budget.saturating_sub(pass_start.elapsed());
+            }
             let mut continuing = false;
             match result {
                 Ok(reports) => {
@@ -391,7 +413,20 @@ fn run_refresh_in_context(
                                 resume.insert(report.instance_id.clone());
                                 continuing = true;
                             }
-                            merge_recollection_summary(&mut summaries, summary);
+                            merge_scan_summary(&mut summaries, summary);
+                        } else if codex {
+                            if report.can_resume
+                                && !codex_budget.is_zero()
+                                && report.files.last().is_some_and(|file| {
+                                    file.status == ScanStatus::BudgetExhausted.as_str()
+                                })
+                                && !report.files.iter().any(|file| file.status == "error")
+                            {
+                                resume.insert(report.instance_id.clone());
+                                codex_retry = Some(adapter_index + offset);
+                                continuing = true;
+                            }
+                            merge_scan_summary(&mut summaries, summary);
                         } else {
                             summaries.push(summary);
                         }
@@ -410,7 +445,7 @@ fn run_refresh_in_context(
                         diagnostics: 0,
                     };
                     if after_clear {
-                        merge_recollection_summary(&mut summaries, summary);
+                        merge_scan_summary(&mut summaries, summary);
                     } else {
                         summaries.push(summary);
                     }
@@ -867,13 +902,12 @@ impl IntervalSchedule {
 mod tests {
     use super::*;
 
-    #[test]
-    fn clear_recollection_finishes_all_windows_and_surfaces_a_held_record() {
+    fn multi_window_codex(tag: &str) -> (Arc<AppState>, std::path::PathBuf) {
         use std::io::Write;
 
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../build/clear-recollection-tests")
-            .join(format!("{}-{}", std::process::id(), now_ms()));
+            .join(format!("{tag}-{}-{}", std::process::id(), now_ms()));
         let source = root.join("source/.codex");
         std::fs::create_dir_all(source.join("sessions")).unwrap();
         let path = source.join("sessions/rollout-multi-window.jsonl");
@@ -907,6 +941,59 @@ mod tests {
             settings.manual_roots = vec![source.to_string_lossy().into_owned()];
             settings.refresh_interval_secs = 0;
         }
+        (state, path)
+    }
+
+    #[test]
+    fn ordinary_codex_refresh_finishes_large_rollout_and_other_sessions() {
+        for trigger in [TriggerKind::Startup, TriggerKind::Manual] {
+            let (state, path) = multi_window_codex(trigger.as_str());
+            {
+                let mut settings = state.settings.lock().unwrap();
+                settings.refresh_interval_secs = 3600;
+                settings.pause_on_battery_saver = false;
+            }
+            let at = jiff::Timestamp::now().to_string();
+            let meta = serde_json::json!({"type":"session_meta","payload":{
+                "id":"another","cli_version":"0.171.0-alpha.13.2"}});
+            let call = serde_json::json!({"timestamp":at,"type":"token_usage_record","payload":{
+                "response_id":"another-call","thread_id":"another","usage":{
+                    "input_tokens":12,"cached_input_tokens":3,"cache_write_input_tokens":0,
+                    "output_tokens":2,"reasoning_output_tokens":0,"total_tokens":14}}});
+            std::fs::write(
+                path.with_file_name("rollout-another.jsonl"),
+                format!("{meta}\n{call}\n"),
+            )
+            .unwrap();
+            for expected_added in [4, 0] {
+                assert!(run_refresh(&state, trigger));
+                let refresh = state.refresh.lock().unwrap();
+                let mut codex = refresh.instances.iter().filter(|s| s.agent == "codex");
+                let summary = codex.next().unwrap();
+                assert!(codex.next().is_none());
+                assert_eq!(summary.status, "succeeded", "{trigger:?}");
+                assert_eq!(summary.added, expected_added);
+                assert!(refresh.last_global_finished_ms > 0);
+                drop(refresh);
+                let storage = state.storage.lock().unwrap();
+                let totals: (i64, i64) = storage
+                    .conn()
+                    .query_row(
+                        "SELECT SUM(call_count),SUM(total_known_sum) FROM daily_usage",
+                        [],
+                        |r| Ok((r.get(0)?, r.get(1)?)),
+                    )
+                    .unwrap();
+                assert_eq!(totals, (4, 44));
+            }
+        }
+    }
+
+    #[test]
+    fn clear_recollection_finishes_all_windows_and_surfaces_a_held_record() {
+        use std::io::Write;
+
+        let (state, path) = multi_window_codex("clear");
         state.clear_job_running.store(true, Ordering::SeqCst);
         run_refresh_after_clear(&state).unwrap();
         {
@@ -953,7 +1040,7 @@ mod tests {
             .append(true)
             .open(&path)
             .unwrap();
-        let blocked = serde_json::json!({"timestamp": at, "type": "event_msg",
+        let blocked = serde_json::json!({"timestamp": jiff::Timestamp::now().to_string(), "type": "event_msg",
             "payload": {"type": "synthetic", "text": "p".repeat(9 * 1024 * 1024)}
         });
         writeln!(file, "{blocked}").unwrap();
