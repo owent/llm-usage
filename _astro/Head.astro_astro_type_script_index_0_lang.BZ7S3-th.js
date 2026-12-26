@@ -1,0 +1,1 @@
+import{n,r,t}from"./language.i8LaOKCJ.js";if(location.pathname===`/`){let e;try{e=localStorage.getItem(n)}catch{}let i=new URL(location.href).searchParams.get(`lang`);(i===`en`||i===`zh-CN`)&&(e=i);let a=r(navigator.languages,e);a===`zh-CN`&&location.replace(t(location.pathname,a)+location.search+location.hash)}
