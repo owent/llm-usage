@@ -2,7 +2,7 @@
 
 <a id="桌面用量客户端执行计划"></a>
 
-Version: 0.5.12. Release dependencies and offline model data were reviewed on 2026-12-12.
+Version: 0.5.14. Release dependencies and offline model data were reviewed on 2026-12-26.
 Windows 11 x64 remains the first desktop target; Linux/macOS CI is retained.
 
 The documentation deployment is complete, as confirmed by the user. Completed delivery
@@ -14,8 +14,9 @@ current work and unresolved limits, without the previous release/deployment narr
 
 | Item | Latest result |
 | --- | --- |
-| Dependencies | Latest compatible direct npm/Cargo libraries and pnpm, synchronized locks, Tauri 2.13 and Rust 1.100.1. TypeScript 6 is retained because Astro/Svelte compiler consumers exclude 7. |
-| December offline refresh | The 2026-12-02 catalogue adds six verified model identities. The `chat-latest` Standard API reference starts on 2026-11-24. The Healthcare configurations and Clipstral have identity entries only. See the [price snapshots](docs/design/desktop-usage/pricing.md). |
+| Dependencies | pnpm 12.30.1, Tauri 2.13 and Rust 1.100.1. Desktop uses TypeScript 7.1.2 with the Svelte content mapper. Astro check requires TypeScript 5 or 6, so documentation uses 6.0.3. |
+| Copilot and OTel | Account quota updates independently of unfinished sources. OTel spans resume at committed line boundaries, including after an old cursor replays its first window. See [scheduling](docs/design/desktop-usage/scheduling.md). |
+| December offline refresh | The 2026-12-26 catalogue adds 14 model IDs. Nine USD rows cover seven models with separate price intervals and context tiers. See [bundled prices](docs/site/content/guide/pricing.md). |
 | Offline models and pricing | Qwen4-Max-Preview retains its identity and may use a labeled Qwen4-Max current reference when its own price is absent. Terminal Preview fallback and the OpenAI `codex-auto-review` → GPT-5.6 Luna API counterpart are implemented with a separate Luna snapshot. Custom provider names use exact-model official references after snapshot-priority selection; lower-priority currency conflicts no longer suppress the selected tariff. Copilot CLI provider-name/model-id strings lose one prefix for this source only before exact matching. Display mappings remain separate from pricing. Provider/channel/date/tier safeguards and saved historical estimates are retained; see [pricing requirements](docs/design/desktop-usage/pricing.md) and [current validation](docs/validation/desktop-usage/maintenance-current.md#copilot-composite-and-omp-1822). |
 | oh-my-pi | `model_usage` imports auxiliary calls, including failures with unknown usage. The [19.4.0 journal fix](docs/validation/desktop-usage/maintenance-current.md#omp-1940-change-journal) recognizes both verified `changes.jsonl` formats without counting them as usage. The native scan completed 225 files. Unchanged old audit files recover on collection without altering transcript usage. See [18.22.0 and Codex oversized validation](docs/validation/desktop-usage/maintenance-current.md#copilot-composite-and-omp-1822) for the independent usage comparisons. |
 | Model mappings | Versioned local JSON import and opt-in public feed refresh are implemented. Default-off downloads, three-day cache, effective intervals, retained conflicts, transactional stale-worker checks and metadata-only UI refresh preserve raw identity and prices. Core/app/browser and real Windows WebView2/IPC checks pass; see [validation](docs/validation/desktop-usage/model-aliases.md) and [requirements](docs/design/desktop-usage/model-aliases.md). |
@@ -23,6 +24,22 @@ current work and unresolved limits, without the previous release/deployment narr
 | Zed | Reconciled OpenAI usage from the 1.30.2 local log appears in Overview, Trends and Details. Verified usage and matched calls go into the period containing the interval end. Settings can replace recoverable usage for a local source using recent days or exact hour boundaries. See [Zed validation](docs/validation/desktop-usage/agent-native-20261029.md#zed-1302-end-period). |
 | Unfinished task usage | Confirmed calls keep their occurrence time while a task is open. Known Kilo and VS Code Copilot usage without a finer timestamp follows its own observation point. Overview and Trends update as source transactions publish. See [dashboard requirements](docs/design/desktop-usage/dashboard-polish.md#queries-and-selection). |
 | Documentation | Affected English/Chinese specifications, client guidance and comment references synchronized. Type/build/unit/browser checks pass. Exact commands/results are in [current maintenance validation](docs/validation/desktop-usage/maintenance-current.md). |
+
+### December 26 verification
+
+On Windows 11 x64 with Node 26.13.1 and Rust 1.100.1, `npm run verify` passed
+55 JavaScript and 1,270 Rust tests, with 10 Rust tests ignored. Svelte reported
+41 syntax deprecations and no errors. An earlier Kilo test opened a database left
+by a previous process with the same ID. The shared test helper now creates a new
+directory atomically for each database. Both npm audits reported zero vulnerabilities.
+
+`npm run test:browser` passed with simulated IPC. The local release build passed
+`npm run test:headless` (11 checks) and `npm run test:desktop -- --runs 3`
+(27 checks). With an isolated account cache, the Windows WebView2 quota card
+disappeared after refresh, stayed hidden after restart and returned on renewal.
+An isolated headless scan with 180-day detail retention read a real multi-window
+OTel file to its end. Repeating the scan kept event counts and token sums stable.
+These commands and the documentation checks exited with code 0.
 
 ## Unimplemented or unverified scope
 

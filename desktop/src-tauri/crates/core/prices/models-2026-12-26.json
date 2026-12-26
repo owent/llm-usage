@@ -1,6 +1,160 @@
 {
-  "verified_at": "2026-12-17",
+  "verified_at": "2026-12-26",
   "models": [
+    {
+      "id": "claude-opus-5-6",
+      "aliases": [],
+      "provider_id": "anthropic",
+      "pricing_available": true,
+      "source_urls": [
+        "https://platform.claude.com/docs/en/release-notes/overview",
+        "https://platform.claude.com/docs/en/about-claude/pricing"
+      ],
+      "note": "Standard Claude API pricing, including five-minute and one-hour cache writes."
+    },
+    {
+      "id": "claude-sonnet-5-6",
+      "aliases": [],
+      "provider_id": "anthropic",
+      "pricing_available": true,
+      "source_urls": [
+        "https://platform.claude.com/docs/en/release-notes/overview",
+        "https://platform.claude.com/docs/en/about-claude/pricing"
+      ],
+      "note": "Standard Claude API pricing, including five-minute and one-hour cache writes."
+    },
+    {
+      "id": "gemini-helium",
+      "aliases": [],
+      "provider_id": "google",
+      "pricing_available": true,
+      "source_urls": [
+        "https://aistudio.google.com/docs/changelog#12-18-2026",
+        "https://aistudio.google.com/docs/pricing#gemini-helium"
+      ],
+      "note": "Standard paid API tier with implicit caching only."
+    },
+    {
+      "id": "gpt-6.2-cyber",
+      "aliases": [],
+      "provider_id": "openai",
+      "pricing_available": true,
+      "source_urls": [
+        "https://developers.openai.com/api/docs/changelog#december-2026",
+        "https://developers.openai.com/api/docs/models/gpt-6.2-cyber",
+        "https://developers.openai.com/api/docs/pricing#specialized-models"
+      ],
+      "note": "Standard API reference for approved organizations. The 30-minute and 12-hour write rates do not apply to five-minute or one-hour writes."
+    },
+    {
+      "id": "mistral-5-nano",
+      "aliases": [
+        "mistral-5-0-nano"
+      ],
+      "provider_id": "mistral",
+      "pricing_available": true,
+      "source_urls": [
+        "https://docs.mistral.ai/resources/release-notes/2026-12-17-mistral-5-nano-and-flash-public-preview/"
+      ],
+      "note": "Public preview. Mistral documents both API IDs for this model."
+    },
+    {
+      "id": "mistral-5-flash",
+      "aliases": [
+        "mistral-5-0-flash"
+      ],
+      "provider_id": "mistral",
+      "pricing_available": true,
+      "source_urls": [
+        "https://docs.mistral.ai/resources/release-notes/2026-12-17-mistral-5-nano-and-flash-public-preview/"
+      ],
+      "note": "Public preview. Mistral documents both API IDs for this model."
+    },
+    {
+      "id": "subq-savant-1.5",
+      "aliases": [],
+      "provider_id": "subq",
+      "pricing_available": true,
+      "source_urls": [
+        "https://subq.ai/subq-savant-1-5",
+        "https://docs.subq.ai/using-the-api/models/"
+      ],
+      "note": "The discount ends at 23:59 PST on December 27. The UTC date containing the transition is left unpriced."
+    },
+    {
+      "id": "gpt-live-1.2",
+      "aliases": [],
+      "provider_id": "openai",
+      "pricing_available": false,
+      "source_urls": [
+        "https://developers.openai.com/api/docs/changelog#december-2026",
+        "https://developers.openai.com/api/docs/pricing"
+      ],
+      "note": "Separate rates by modality cannot be applied to unclassified token counts."
+    },
+    {
+      "id": "kimi-k3.2-flash",
+      "aliases": [],
+      "provider_id": "moonshotai-cn",
+      "pricing_available": false,
+      "source_urls": [
+        "https://platform.kimi.com/docs/pricing/chat",
+        "https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart"
+      ],
+      "note": "The supplier lists this model for sales inquiries only. No public self-service API rate is applied."
+    },
+    {
+      "id": "hy4.1-flash",
+      "aliases": [],
+      "provider_id": "tencent",
+      "pricing_available": false,
+      "source_urls": [
+        "https://huggingface.co/tencent/Hy4.1-flash"
+      ],
+      "note": "The published model weights do not establish a TokenHub payment channel or price."
+    },
+    {
+      "id": "meta-models/Muse-Glimmer-1.5-30B",
+      "aliases": [],
+      "provider_id": "meta",
+      "pricing_available": false,
+      "source_urls": [
+        "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B",
+        "https://dev.meta.ai/docs/muse-glimmer"
+      ],
+      "note": "Open weights. Separate hosted services may charge different rates."
+    },
+    {
+      "id": "inclusionAI/Ling-3.3-flash",
+      "aliases": [],
+      "provider_id": "inclusionai",
+      "pricing_available": false,
+      "source_urls": [
+        "https://huggingface.co/inclusionAI/Ling-3.3-flash"
+      ],
+      "note": "Open weights. No bundled hosting rate."
+    },
+    {
+      "id": "PrimeIntellect/INTELLECT-4",
+      "aliases": [],
+      "provider_id": "prime-intellect",
+      "pricing_available": false,
+      "source_urls": [
+        "https://huggingface.co/PrimeIntellect/INTELLECT-4"
+      ],
+      "note": "Open weights. No bundled hosting rate."
+    },
+    {
+      "id": "stepaudio-3-chat",
+      "aliases": [],
+      "provider_id": "stepfun-ai",
+      "pricing_available": false,
+      "source_urls": [
+        "https://platform.stepfun.com/docs/zh/announcements/stepaudio-3-release",
+        "https://platform.stepfun.com/docs/zh/guides/pricing/details"
+      ],
+      "note": "Voice conversation model. No bundled audio rate."
+    },
     {
       "id": "minimax-m4-highspeed",
       "aliases": [],

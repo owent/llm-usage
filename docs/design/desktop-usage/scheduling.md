@@ -69,11 +69,21 @@ Complete lines can commit; remainder marked interrupted, source schedule stays d
 uses at most half the remaining per-file time to leave parsing/commit time. Pause/expiry
 rolls back unaccepted batches. Newline searches examine newly read bytes only.
 
-During an ordinary manual or automatic refresh, a Codex instance that reaches a file
+During an ordinary manual or automatic refresh, a Codex or OTel instance that reaches a file
 window limit and commits cursor progress continues within the same refresh. Only unfinished
 instances resume. They share the original 30-second source limit across passes and keep
 the automatic round deadline. The refresh sums counts across passes and uses the final
 status for scheduling. If progress stops or time runs out, the instance remains due.
+
+For OTel span JSONL, each incomplete cursor records the parser policy for the committed
+prefix. An older incomplete cursor without that marker requires one replay from the start.
+Only a clean read through the final newline verifies the entire file. An invalid line in
+an earlier window still counts as an error when the final window succeeds.
+
+During a regular global refresh, the local Copilot account cache can update even when
+another source has unread records. This does not advance interrupted schedules or start
+retention or cost processing. Pause, the automatic deadline, manual-root isolation and
+source-specific filters still apply. Interrupted recollection after clearing skips the cache.
 
 During recollection after clearing, a source read deadline stops parsing. Completed reads
 can still commit their events and cursors in one transaction, subject to cancellation and source

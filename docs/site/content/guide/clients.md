@@ -35,8 +35,9 @@ compatible records.
 - **Account quota:** local `copilot-user-cache.json` provides separate quota snapshots.
   Premium requests and credits are not converted into tokens.
   If the latest timestamped snapshot reports `has_quota: false` for premium requests,
-  the next full collection hides the quota card in Overview and Trends and preserves
-  earlier measurements. A missing or unreadable cache leaves the last known state unchanged.
+  the next global refresh hides the quota card in Overview and Trends and preserves
+  earlier measurements, even if another source still has unread records.
+  A missing or unreadable cache leaves the last known state unchanged.
   The card reappears when a newer snapshot shows positive premium request usage.
 
 Visual Studio discovery does not filter Community, Professional or Enterprise, or guess

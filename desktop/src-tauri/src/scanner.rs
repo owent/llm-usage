@@ -268,13 +268,13 @@ fn run_refresh_in_context(
     let mut resume = BTreeSet::new();
     let recollection = after_clear.then(RecollectionProgress::default);
     let mut pairs = adapters.chunks(2).enumerate();
-    let mut codex_retry: Option<usize> = None;
-    let mut codex_budget = DEFAULT_SOURCE_TIME_BUDGET;
+    let mut retries = std::collections::BTreeMap::<usize, BTreeSet<String>>::new();
+    let mut budgets = vec![DEFAULT_SOURCE_TIME_BUDGET; total_adapters];
     loop {
-        let (adapter_index, pair) = if let Some(index) = codex_retry.take() {
-            // Finish committed Codex windows before another adapter can claim an
+        let (adapter_index, pair) = if let Some((index, instances)) = retries.pop_first() {
+            // Finish committed Codex and OTel windows before another adapter can claim an
             // unvisited manual file. Keep the original source and round limits.
-            active_filter = Some(std::mem::take(&mut resume));
+            active_filter = Some(instances);
             pass_now = now_ms().max(pass_now + 1);
             (index, &adapters[index..=index])
         } else if let Some((pair_index, pair)) = pairs.next() {
@@ -347,9 +347,10 @@ fn run_refresh_in_context(
                     config.limits.jsonl.time_budget =
                         Some(DEFAULT_SOURCE_TIME_BUDGET.min(remaining));
                 }
-                if !after_clear && adapter.adapter_id() == "codex" {
+                if !after_clear && matches!(adapter.adapter_id(), "codex" | "otel") {
+                    let remaining = budgets[adapter_index + offset];
                     let budget = &mut config.limits.jsonl.time_budget;
-                    *budget = Some(budget.map_or(codex_budget, |limit| limit.min(codex_budget)));
+                    *budget = Some(budget.map_or(remaining, |limit| limit.min(remaining)));
                 }
                 llm_usage_core::adapters::framework::ParallelScanRequest {
                     adapter: adapter.as_ref(),
@@ -385,9 +386,10 @@ fn run_refresh_in_context(
             recollection.as_ref(),
         );
         for (offset, (adapter, result)) in pair.iter().zip(results).enumerate() {
-            let codex = !after_clear && adapter.adapter_id() == "codex";
-            if codex {
-                codex_budget = codex_budget.saturating_sub(pass_start.elapsed());
+            let windowed = !after_clear && matches!(adapter.adapter_id(), "codex" | "otel");
+            let index = adapter_index + offset;
+            if windowed {
+                budgets[index] = budgets[index].saturating_sub(pass_start.elapsed());
             }
             let mut continuing = false;
             match result {
@@ -414,16 +416,18 @@ fn run_refresh_in_context(
                                 continuing = true;
                             }
                             merge_scan_summary(&mut summaries, summary);
-                        } else if codex {
+                        } else if windowed {
                             if report.can_resume
-                                && !codex_budget.is_zero()
+                                && !budgets[index].is_zero()
                                 && report.files.last().is_some_and(|file| {
                                     file.status == ScanStatus::BudgetExhausted.as_str()
                                 })
                                 && !report.files.iter().any(|file| file.status == "error")
                             {
-                                resume.insert(report.instance_id.clone());
-                                codex_retry = Some(adapter_index + offset);
+                                retries
+                                    .entry(index)
+                                    .or_default()
+                                    .insert(report.instance_id.clone());
                                 continuing = true;
                             }
                             merge_scan_summary(&mut summaries, summary);
@@ -492,9 +496,10 @@ fn run_refresh_in_context(
         })),
     );
     // Copilot premium quota comes from local copilot-user-cache.json as an account request allowance.
-    // Display it separately from tokens; a quota read failure does not stop other sources.
-    if !interrupted
-        && (trigger == TriggerKind::Manual || automatic_allowed(state))
+    // A source with unread windows must not block a newer account snapshot.
+    // Still respect automatic pause, the round deadline and interrupted recollection.
+    if (!after_clear || !interrupted)
+        && llm_usage_core::adapters::run_policy::check().is_ok()
         && !manual_only
         && include.is_none()
         && global_exclude.is_some()
@@ -1055,11 +1060,14 @@ mod tests {
         assert_eq!(calls, 3, "prior committed calls are retained");
     }
 
-    #[test]
-    fn clear_recollection_reads_past_two_opencode_pages() {
+    fn paged_opencode(tag: &str) -> (Arc<AppState>, std::path::PathBuf) {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../build/clear-recollection-tests")
-            .join(format!("opencode-{}-{}", std::process::id(), now_ms()));
+            .join(format!(
+                "opencode-{tag}-{}-{}",
+                std::process::id(),
+                now_ms()
+            ));
         let source = root.join("opencode");
         std::fs::create_dir_all(&source).unwrap();
         let db = rusqlite::Connection::open(source.join("opencode.db")).unwrap();
@@ -1083,6 +1091,128 @@ mod tests {
         .unwrap();
         drop(db);
         let state = Arc::new(AppState::init(root.join("llm-usage.sqlite"), "test", false).unwrap());
+        (state, source)
+    }
+
+    #[test]
+    fn interrupted_source_does_not_block_copilot_expiry() {
+        use llm_usage_core::{copilot_quota, quota_history};
+        let (state, source) = paged_opencode("expiry");
+        let root = source.parent().unwrap();
+        let env = std::collections::BTreeMap::from([(
+            "COPILOT_CACHE_HOME".into(),
+            root.to_string_lossy().into_owned(),
+        )]);
+        let path = root.join("copilot-user-cache.json");
+        let quota = |active, at: i64| {
+            serde_json::json!({"copilotUserCache":{"test":{"response":{
+            "quota_snapshots":{"premium_interactions":{"entitlement":100,"quota_remaining":50,
+            "has_quota":active,"timestamp_utc":jiff::Timestamp::from_millisecond(at).unwrap().to_string()}}
+        }}}}).to_string()
+        };
+        let now = now_ms();
+        std::fs::write(&path, quota(true, now - 1000)).unwrap();
+        {
+            let storage = state.storage.lock().unwrap();
+            copilot_quota::collect(&storage, &env, None, "UTC", now).unwrap();
+            assert_eq!(
+                quota_history::latest(&storage, None).unwrap()[0].used,
+                Some(50_000)
+            );
+        }
+        std::fs::write(path, quota(false, now)).unwrap();
+        let context = DiscoverContext {
+            home_dir: None,
+            env,
+            manual_roots: vec![source],
+        };
+        run_refresh_in_context(&state, TriggerKind::Manual, None, false, Some(context))
+            .unwrap()
+            .unwrap();
+        let refresh = state.refresh.lock().unwrap();
+        assert!(refresh
+            .instances
+            .iter()
+            .any(|row| row.agent == "opencode" && row.status == "interrupted"));
+        assert_eq!(refresh.last_global_finished_ms, 0);
+        drop(refresh);
+        let storage = state.storage.lock().unwrap();
+        assert!(quota_history::latest(&storage, None).unwrap().is_empty());
+        let trend = quota_history::daily_series(&storage, "copilot", "premium_interactions", "UTC")
+            .unwrap();
+        assert_eq!(trend[0].used, Some(50_000));
+    }
+
+    #[test]
+    fn ordinary_otel_refresh_resumes_old_windows_and_deduplicates() {
+        use std::io::Write;
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../build/clear-recollection-tests")
+            .join(format!("otel-{}-{}", std::process::id(), now_ms()));
+        let source = root.join("source");
+        std::fs::create_dir_all(&source).unwrap();
+        let path = source.join("spans.jsonl");
+        let mut file = std::fs::File::create(&path).unwrap();
+        let padding = "x".repeat(6 * 1024 * 1024);
+        let mut first_offset = 0;
+        for i in 0..7 {
+            let span = serde_json::json!({"name":"chat","spanId":format!("span-{i}"),"startTime":now_ms(),
+                "attributes":{"gen_ai.usage.input_tokens":10,"gen_ai.usage.output_tokens":2}});
+            writeln!(file, "{span}").unwrap();
+            if i == 5 {
+                first_offset = i64::try_from(file.metadata().unwrap().len()).unwrap();
+            }
+            if i < 6 {
+                writeln!(file, r#"{{"name":"tool","padding":"{padding}"}}"#).unwrap();
+            }
+        }
+        drop(file);
+        let db = root.join("llm-usage.sqlite");
+        for (index, trigger) in [
+            TriggerKind::Startup,
+            TriggerKind::Manual,
+            TriggerKind::Manual,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let state = Arc::new(AppState::init(db.clone(), "test", false).unwrap());
+            state.settings.lock().unwrap().pause_on_battery_saver = false;
+            let context = DiscoverContext {
+                home_dir: None,
+                env: Default::default(),
+                manual_roots: vec![path.clone()],
+            };
+            run_refresh_in_context(&state, trigger, None, false, Some(context))
+                .unwrap()
+                .unwrap();
+            let refresh = state.refresh.lock().unwrap();
+            let mut rows = refresh.instances.iter().filter(|row| row.agent == "otel");
+            let summary = rows.next().unwrap();
+            assert!(rows.next().is_none());
+            assert_eq!(summary.status, "succeeded");
+            assert_eq!(summary.added, if index == 0 { 7 } else { 0 });
+            assert_eq!(summary.events, if index == 2 { 0 } else { 7 });
+            drop(refresh);
+            let storage = state.storage.lock().unwrap();
+            let conn = storage.conn();
+            let counts: (i64, i64) = conn
+                .query_row(
+                    "SELECT COUNT(*), SUM(input_total) FROM usage_events",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .unwrap();
+            assert_eq!(counts, (7, 70));
+            if index == 0 {
+                conn.execute("UPDATE ingestion_checkpoints SET cursor_value=json_object('generation',json_extract(cursor_value,'$.generation'),'offset',?1,'line_number',12), parse_context='{\"policy_version\":0}'", [first_offset]).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn clear_recollection_reads_past_two_opencode_pages() {
+        let (state, source) = paged_opencode("clear");
         {
             let mut settings = state.settings.lock().unwrap();
             settings.manual_roots_only = true;

@@ -151,7 +151,7 @@ fn pending_message_tracks_its_own_update_time_and_settles_at_completion() {
             }]),
         ),
     );
-    let (_, storage) = temp_storage("kilo-live-observation");
+    let (_db, storage) = temp_storage("kilo-live-observation");
     run_kilo(&storage, &root, NOW);
     let details = || {
         storage

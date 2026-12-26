@@ -22,6 +22,20 @@ sidebar:
 再检查渠道和币种歧义；已选价目内部的冲突仍未计价。型号系列相似不能作为依据。用户明确授权的
 Kimi K2.8 Preview → K2.7 Code 参考标注为替代，不改变模型身份或历史金额。
 
+## 内置 API 价格
+
+2026 年 12 月 26 日的快照新增了
+[Claude Opus 和 Sonnet 5.6](https://platform.claude.com/docs/en/about-claude/pricing)、
+[Gemini Helium](https://aistudio.google.com/docs/pricing#gemini-helium)、
+[Mistral 5 Nano 和 Flash](https://docs.mistral.ai/resources/release-notes/2026-12-17-mistral-5-nano-and-flash-public-preview/)
+及 [GPT-6.2 Cyber](https://developers.openai.com/api/docs/models/gpt-6.2-cyber) 的标准美元费率。
+GPT-6.2 Cyber 的输入量（含缓存读取）超过 272,000 个 token 时，整次请求按长上下文费率计价。
+
+[SubQ Savant 1.5 的折扣](https://docs.subq.ai/using-the-api/models/)在 UTC 时间 12 月 28 日内结束。
+快照在 12 月 21 日至 27 日采用[首发优惠价](https://subq.ai/subq-savant-1-5)，12 月 29 日起采用常规价。
+快照只支持按 UTC 整日记录价格，因此 12 月 28 日不计价。目录收录的模型不一定有内置价格。
+例如，[Kimi K3.2 Flash](https://platform.kimi.com/docs/pricing/chat) 当时仅接受销售咨询。
+
 ## 可选在线价格
 
 价格刷新默认关闭。内置来源为 `models.dev/api.json`，请求不携带用量记录。

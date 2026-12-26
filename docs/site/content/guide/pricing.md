@@ -26,6 +26,23 @@ unpriced. Model-series similarity
 is not enough. The explicitly authorized Kimi K2.8 Preview to K2.7 Code reference is labeled as a
 substitute; it does not change model identity or historical amounts.
 
+## Bundled API prices
+
+The December 26, 2026 snapshot adds standard USD rates for
+[Claude Opus and Sonnet 5.6](https://platform.claude.com/docs/en/about-claude/pricing),
+[Gemini Helium](https://aistudio.google.com/docs/pricing#gemini-helium),
+[Mistral 5 Nano and Flash](https://docs.mistral.ai/resources/release-notes/2026-12-17-mistral-5-nano-and-flash-public-preview/)
+and [GPT-6.2 Cyber](https://developers.openai.com/api/docs/models/gpt-6.2-cyber).
+The last model switches the whole request to long-context rates above 272,000 input tokens,
+including cached input.
+
+The [SubQ Savant 1.5 discount](https://docs.subq.ai/using-the-api/models/) ends during
+December 28 UTC. The snapshot uses the [launch rates](https://subq.ai/subq-savant-1-5)
+for December 21–27 and regular rates from December 29. It leaves December 28 unpriced
+because the snapshot stores whole UTC dates. A catalogue entry alone does not supply
+a price. For example, [Kimi K3.2 Flash](https://platform.kimi.com/docs/pricing/chat)
+is listed for sales inquiries only.
+
 ## Optional online prices
 
 Price refresh is off by default. The built-in source is `models.dev/api.json`; the request

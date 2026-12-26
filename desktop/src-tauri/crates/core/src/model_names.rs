@@ -17,7 +17,7 @@ pub fn offline_model_catalog() -> &'static [OfflineModel] {
     }
     static MODELS: std::sync::OnceLock<Vec<OfflineModel>> = std::sync::OnceLock::new();
     MODELS.get_or_init(|| {
-        serde_json::from_str::<Catalog>(include_str!("../prices/models-2026-12-17.json"))
+        serde_json::from_str::<Catalog>(include_str!("../prices/models-2026-12-26.json"))
             .map(|c| c.models)
             .expect("validated bundled model references")
     })
@@ -167,6 +167,10 @@ pub fn official_providers(model: &str) -> &'static [&'static str] {
         &["tencent", "tencent-cloud"]
     } else if model.starts_with("qwen") {
         &["alibaba", "alibaba-cn"]
+    } else if matches!(model, "mistral-5-flash" | "mistral-5-nano") {
+        &["mistral"]
+    } else if model == "subq-savant-1.5" {
+        &["subq"]
     } else if model.starts_with("minimax-") {
         &["minimax", "minimax-cn"]
     } else {

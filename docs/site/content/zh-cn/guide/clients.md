@@ -31,7 +31,8 @@ sidebar:
   `VSGitHubCopilotLogs/traces` 遥测文件，临时文件不承诺完整历史。
 - **账户额度：** 客户端保存的 `copilot-user-cache.json` 提供独立额度快照，premium 请求和 credit 不折算为 token。
   如果最新的带时间戳快照明确标记 premium 请求无额度（`has_quota: false`），
-  下次完整采集后，总览和趋势页会隐藏额度卡片，并保留此前的额度记录。
+  下次全局刷新时，总览和趋势页会隐藏额度卡片，并保留此前的额度记录。
+  即使其他来源还有未读完的记录，额度也会更新。
   缓存缺失或无法读取时，保留上次已知状态。更新的快照显示已使用额度大于零时，卡片会重新出现。
 
 Visual Studio 发现不筛选 Community、Professional 或 Enterprise，也不猜安装路径。

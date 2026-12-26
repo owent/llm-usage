@@ -44,12 +44,15 @@ use crate::ingest::DiagnosticInput;
 use super::OTEL_FORMAT_VERSION;
 
 pub const OTEL_PARSER_VERSION: &str = "otel-spans-file-2";
+const POLICY_VERSION: u64 = 3;
 const MAX_REASONABLE_TOKEN: i64 = crate::domain::MAX_TOKEN_VALUE;
 
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 struct OtelParseContext {
     #[serde(default)]
-    policy_version: u32,
+    policy_version: u64,
+    #[serde(default)]
+    had_errors: bool,
     #[serde(default)]
     skipped_names: Vec<String>,
     #[serde(default)]
@@ -62,7 +65,7 @@ pub fn should_scan_unchanged(stored: &StoredScanState) -> bool {
         .as_ref()
         .and_then(|v| v.get("policy_version"))
         .and_then(serde_json::Value::as_u64)
-        != Some(3)
+        != Some(POLICY_VERSION)
 }
 
 fn diag(code: &str, line: u64, message: &str) -> DiagnosticInput {
@@ -255,15 +258,21 @@ pub fn scan_with_byte_budget(
         .as_ref()
         .and_then(|v| serde_json::from_value::<OtelParseContext>(v.clone()).ok())
         .unwrap_or_default();
-    if target.rescan {
-        context = OtelParseContext::default();
-    }
-    context.version_basis = Some(VersionBasis::KnownVersion);
+    // An unfinished cursor identifies the reader that parsed its prefix. Older unmarked
+    // cursors must replay once before we can trust their offsets under the current rules.
+    let continuing = stored
+        .cursor
+        .as_ref()
+        .is_some_and(|c| c["window_policy"].as_u64() == Some(POLICY_VERSION));
     let cursor = restore_cursor(
         stored,
         target.generation,
-        target.rescan || context.policy_version != 3,
+        target.rescan || (context.policy_version != POLICY_VERSION && !continuing),
     );
+    if cursor.offset == 0 {
+        context = OtelParseContext::default();
+    }
+    context.version_basis = Some(VersionBasis::KnownVersion);
     let read = crate::adapters::jsonl::read_jsonl_with_byte_budget(
         &target.path,
         cursor.offset,
@@ -272,7 +281,11 @@ pub fn scan_with_byte_budget(
         max_bytes,
     )?;
     let mut events = Vec::new();
-    let mut diagnostics = Vec::new();
+    let mut diagnostics: Vec<_> = read
+        .bad_lines
+        .iter()
+        .map(|line| diag(line.code, line.number, "line is not valid UTF-8"))
+        .collect();
     let mut records_seen: u64 = 0;
     for line in &read.lines {
         records_seen += 1;
@@ -521,16 +534,21 @@ pub fn scan_with_byte_budget(
             ScanStatus::LineTooLong
         }
     };
-    if matches!(status, ScanStatus::Complete) && diagnostics.is_empty() {
-        context.policy_version = 3;
+    let mut next = serde_json::to_value(JsonlCursor {
+        generation: target.generation,
+        offset: read.next_offset,
+        line_number: read.next_line_number,
+    })?;
+    context.had_errors |= !diagnostics.is_empty();
+    context.policy_version = 0;
+    if status != ScanStatus::Complete || read.pending_bytes != 0 {
+        next["window_policy"] = POLICY_VERSION.into();
+    } else if !context.had_errors {
+        context.policy_version = POLICY_VERSION;
     }
     Ok(ScanOutcome {
         status,
-        cursor: Some(serde_json::to_value(JsonlCursor {
-            generation: target.generation,
-            offset: read.next_offset,
-            line_number: read.next_line_number,
-        })?),
+        cursor: Some(next),
         parse_context: Some(serde_json::to_value(&context)?),
         events,
         aggregates: Vec::new(),
@@ -538,13 +556,76 @@ pub fn scan_with_byte_budget(
         lines_read: read.lines.len() as u64,
         records_seen,
         reconciliations: Vec::new(),
-        health: "active".to_string(),
+        health: if context.had_errors {
+            "degraded"
+        } else {
+            "active"
+        }
+        .into(),
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn window_errors_and_partial_lines_cannot_verify_the_full_file() {
+        use crate::adapters::jsonl::probe_file;
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../../build/otel-windows")
+            .join(format!(
+                "{}-{}",
+                std::process::id(),
+                jiff::Timestamp::now().as_nanosecond()
+            ));
+        std::fs::create_dir_all(&root).unwrap();
+        let path = root.join("spans.jsonl");
+        let span = r#"{"name":"chat","spanId":"last","startTime":1780000000000,"attributes":{"gen_ai.usage.input_tokens":10}}"#;
+        let run = |state: &StoredScanState, bytes: Option<u64>, rescan| {
+            let target = ScanTarget {
+                instance_id: "otel@test".into(),
+                path: path.clone(),
+                file_id: "test".into(),
+                file_identity: "test".into(),
+                probe: probe_file(&path).unwrap(),
+                generation: 1,
+                rescan,
+            };
+            scan_with_byte_budget(&target, state, &ScanLimits::default(), 1780000000000, bytes)
+                .unwrap()
+        };
+        let saved = |out: ScanOutcome| StoredScanState {
+            cursor: out.cursor,
+            parse_context: out.parse_context,
+        };
+        let invalid = b"\xff\n{invalid}\n";
+        std::fs::write(&path, [invalid.as_slice(), span.as_bytes(), b"\n"].concat()).unwrap();
+        let first = run(
+            &StoredScanState::default(),
+            Some(invalid.len() as u64),
+            false,
+        );
+        assert_eq!(first.diagnostics.len(), 2);
+        assert_eq!(first.status, ScanStatus::BudgetExhausted);
+        let first = saved(first);
+        assert!(should_scan_unchanged(&first));
+        let last = run(&first, None, false);
+        assert_eq!(last.events.len(), 1);
+        assert!(last.diagnostics.is_empty());
+        assert_eq!(last.health, "degraded");
+        assert!(should_scan_unchanged(&saved(last)));
+
+        std::fs::write(&path, format!("{span}\n{span}")).unwrap();
+        let partial = run(&first, None, true);
+        assert_eq!(partial.events.len(), 1);
+        let partial = saved(partial);
+        assert!(should_scan_unchanged(&partial));
+        std::fs::write(&path, format!("{span}\n{span}\n")).unwrap();
+        let complete = run(&partial, None, false);
+        assert_eq!(complete.events.len(), 1);
+        assert!(!should_scan_unchanged(&saved(complete)));
+    }
 
     #[test]
     fn start_time_pair_and_epoch() {

@@ -17,6 +17,95 @@ fn event(model: &str) -> PricingEvent {
 }
 
 #[test]
+fn december_26_seed_preserves_launch_dates_cache_rates_and_promotion_gap() {
+    let (_dir, storage) = temp_storage("december-26");
+    let now = ts("2026-12-26T00:00:00Z");
+    storage.ensure_seed_price_snapshot(now).unwrap();
+    storage.ensure_seed_price_snapshot(now + 1).unwrap();
+    let book = storage.load_price_book().unwrap();
+    assert_eq!(
+        book.rows
+            .iter()
+            .filter(|row| row.snapshot_id == "seed-2026-12-26")
+            .count(),
+        9
+    );
+    let opts = EstimateOptions::default();
+    for (model, day, total) in [
+        ("claude-opus-5.6", 21, 242_000),
+        ("claude-sonnet-5-6", 21, 121_000),
+        ("gemini-helium", 18, 90_750),
+        ("mistral-5-0-nano", 17, 4_175),
+        ("mistral-5-0-flash", 17, 8_350),
+        ("subq-savant-1.5", 21, 3_050),
+    ] {
+        let mut e = event(model);
+        e.input_uncached = Some(100_000_000);
+        e.input_cache_read = Some(100_000_000);
+        e.input_total = Some(200_000_000);
+        e.output_total = Some(100_000_000);
+        e.occurred_at_ms = ts(&format!("2026-12-{day}T00:00:00Z")) - 1;
+        assert_eq!(
+            book.estimate_at_time(&e, &opts),
+            EventEstimate::Unpriced(UnpricedReason::NoPriceRow)
+        );
+        e.occurred_at_ms += 1;
+        let EventEstimate::Priced(rate) = book.estimate_at_time(&e, &opts) else {
+            panic!("{model}")
+        };
+        assert_eq!(rate.currency, "USD");
+        assert_eq!(rate.total_amount_minor, total, "{model}");
+        assert!(rate.substitute_model.is_none());
+    }
+    let mut e = event("gpt-6.2-cyber");
+    e.occurred_at_ms = now;
+    e.input_uncached = Some(0);
+    for (input, expected) in [(272_000, 20_054), (272_001, 30_109)] {
+        e.input_total = Some(input);
+        e.input_cache_read = Some(input);
+        let EventEstimate::Priced(rate) = book.estimate_at_time(&e, &opts) else {
+            panic!("context tier")
+        };
+        assert_eq!(rate.total_amount_minor, expected);
+    }
+    let mut e = event("subq-savant-1.5");
+    e.occurred_at_ms = ts("2026-12-28T00:00:00Z");
+    assert_eq!(
+        book.estimate_at_time(&e, &opts),
+        EventEstimate::Unpriced(UnpricedReason::NoPriceRow)
+    );
+    e.occurred_at_ms = ts("2026-12-29T00:00:00Z");
+    let EventEstimate::Priced(rate) = book.estimate_at_time(&e, &opts) else {
+        panic!("regular price")
+    };
+    assert_eq!(rate.total_amount_minor, 60);
+    for id in [
+        "kimi-k3.2-flash",
+        "hy4.1-flash",
+        "gpt-live-1.2",
+        "stepaudio-3-chat",
+        "meta-models/Muse-Glimmer-1.5-30B",
+        "inclusionAI/Ling-3.3-flash",
+        "PrimeIntellect/INTELLECT-4",
+    ] {
+        let entry = offline_model_catalog().iter().find(|m| m.id == id).unwrap();
+        assert!(!entry.pricing_available);
+        let mut e = event(id);
+        e.provider_id = Some(entry.provider_id.clone());
+        e.occurred_at_ms = now;
+        let mut explicit = EstimateOptions::default();
+        explicit
+            .provider_channels
+            .insert(entry.provider_id.clone(), ("global".into(), "api".into()));
+        assert_eq!(
+            book.estimate_at_time(&e, &explicit),
+            EventEstimate::Unpriced(UnpricedReason::NoPriceRow),
+            "{id}"
+        );
+    }
+}
+
+#[test]
 fn december_highspeed_rates_follow_region_and_start_date() {
     let (_dir, storage) = temp_storage("minimax-highspeed");
     let now = ts("2026-12-17T00:00:00Z");

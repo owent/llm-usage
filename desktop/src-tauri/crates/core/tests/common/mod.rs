@@ -15,14 +15,21 @@ pub struct TempDir {
 
 impl TempDir {
     pub fn new(tag: &str) -> Self {
-        let n = COUNTER.fetch_add(1, Ordering::SeqCst);
-        let path = std::env::temp_dir().join(format!(
-            "llm-usage-core-test-{}-{}-{n}",
-            std::process::id(),
-            tag
-        ));
-        std::fs::create_dir_all(&path).unwrap();
-        TempDir { path }
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .ancestors()
+            .nth(4)
+            .unwrap()
+            .join("build/core-tests");
+        std::fs::create_dir_all(&root).unwrap();
+        loop {
+            let n = COUNTER.fetch_add(1, Ordering::SeqCst);
+            let path = root.join(format!("{}-{tag}-{n}", std::process::id()));
+            match std::fs::create_dir(&path) {
+                Ok(()) => return TempDir { path },
+                Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(err) => panic!("cannot create test directory: {err}"),
+            }
+        }
     }
 
     pub fn path(&self) -> &Path {
