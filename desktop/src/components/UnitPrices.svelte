@@ -2,7 +2,7 @@
   import type {CostSummaryDto,SummaryDto} from '../lib/api';
   import UnitPriceValue from './UnitPriceValue.svelte';
   import {referenceFx} from '../lib/exchange-rates';
-  import {i18n,t} from '../lib/i18n.svelte';
+  import {fmtNumber,t} from '../lib/i18n.svelte';
   import {unpricedReasonKey} from '../lib/costs';
   import {modelLabelFromRows} from '../lib/model-names';
   let {summary,modelLabels}:{summary:CostSummaryDto;modelLabels?:SummaryDto['models']}=$props();
@@ -26,8 +26,16 @@
               {#if model.unit_prices?.length}
                 <details><summary>{t('cost.priceBasis')}</summary>
                   {#each model.unit_prices as price,index (price.price_id)}
-                    <small class="basis" title={price.price_id}>[{index+1}] {price.provider_id} · {price.model} · {price.region}/{price.channel} · {price.service_tier} · {t('cost.contextTier',{count:price.context_threshold_tokens.toLocaleString(i18n.locale)})} · {price.snapshot_id}</small>
+                    <small class="basis" title={price.price_id}>[{index+1}] {price.provider_id} · {price.model} · {price.region}/{price.channel} · {price.service_tier} · {t('cost.contextTier',{count:fmtNumber(price.context_threshold_tokens)})} · {price.snapshot_id}</small>
                   {/each}
+                  {#if model.api_limits}
+                    <small>{t('cost.apiContext',{count:fmtNumber(model.api_limits.context_tokens)})}</small>
+                    <small>{t('cost.apiMaxOutput',{count:fmtNumber(model.api_limits.max_output_tokens)})}</small>
+                    {#if model.api_limits.default_output_tokens!=null}
+                      <small>{t('cost.apiDefaultOutput',{count:fmtNumber(model.api_limits.default_output_tokens)})}</small>
+                    {/if}
+                    <small><a href={model.api_limits.source_url} target="_blank" rel="noreferrer">{t('cost.apiSource')}</a> · {t('cost.apiVerified',{date:model.api_limits.verified_at})}</small>
+                  {/if}
                 </details>
               {/if}
             </th>

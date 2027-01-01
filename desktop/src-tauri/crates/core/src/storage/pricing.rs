@@ -133,6 +133,9 @@ impl Storage {
         let december_26 =
             crate::pricing::parse_snapshot_json(include_str!("../../prices/seed-2026-12-26.json"))?;
         import_price_snapshot_tx(&tx, &december_26, now_ms)?;
+        let january_01 =
+            crate::pricing::parse_snapshot_json(include_str!("../../prices/seed-2027-01-01.json"))?;
+        import_price_snapshot_tx(&tx, &january_01, now_ms)?;
         tx.commit()?;
         // Preserve the original seed snapshot's public return values.
         Ok(result)
@@ -574,22 +577,24 @@ impl Storage {
             models: models
                 .into_iter()
                 .map(|((provider, model), (at_time, current_sim))| {
-                    let unit_prices = reference
+                    let unit_prices: Vec<_> = reference
                         .rates
-                        .get(&(provider.clone(), model.clone()))
-                        .map(|rates| rates.values().cloned().collect())
+                        .remove(&(provider.clone(), model.clone()))
+                        .map(|rates| rates.into_values().collect())
                         .unwrap_or_default();
+                    let reference_models: Vec<_> = reference
+                        .reference_models
+                        .remove(&(provider.clone(), model.clone()))
+                        .unwrap_or_default()
+                        .into_iter()
+                        .collect();
                     CostModelRow {
+                        api_limits: matched_api_limits(&reference_models, &unit_prices),
                         unpriced_reasons: reference
                             .model_reasons
                             .remove(&(provider.clone(), model.clone()))
                             .unwrap_or_default(),
-                        reference_models: reference
-                            .reference_models
-                            .remove(&(provider.clone(), model.clone()))
-                            .unwrap_or_default()
-                            .into_iter()
-                            .collect(),
+                        reference_models,
                         provider,
                         model,
                         at_time: at_time.into_values().collect(),
@@ -1806,6 +1811,29 @@ pub struct CostSummary {
     pub daily_current: Vec<CostDayRow>,
 }
 
+fn matched_api_limits(
+    references: &[String],
+    prices: &[PriceRow],
+) -> Option<&'static crate::model_names::ApiLimits> {
+    let [model] = references else { return None };
+    let entry = crate::model_names::offline_model_catalog()
+        .iter()
+        .find(|entry| entry.id == *model)?;
+    let providers = crate::model_names::official_providers(model);
+    if prices.is_empty()
+        || !prices.iter().all(|price| {
+            price.official_vendor
+                && (price.provider_id == entry.provider_id
+                    || providers.contains(&price.provider_id.as_str()))
+                && price.model == *model
+                && price.channel == "api"
+        })
+    {
+        return None;
+    }
+    entry.api_limits.as_ref()
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct CostModelRow {
     pub provider: String,
@@ -1813,6 +1841,8 @@ pub struct CostModelRow {
     pub at_time: Vec<CostCurrencyRow>,
     pub current_sim: Vec<CostCurrencyRow>,
     pub unit_prices: Vec<PriceRow>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub api_limits: Option<&'static crate::model_names::ApiLimits>,
     pub unpriced_reasons: BTreeMap<String, i64>,
     pub reference_models: Vec<String>,
 }
@@ -1853,4 +1883,25 @@ pub(crate) fn prune_cost_days_tx(
         "DELETE FROM daily_cost_usage WHERE tz_version = ?1 AND local_day < ?2",
         [tz, cutoff_day],
     )?)
+}
+
+#[test]
+fn api_limits_require_a_single_matching_official_model() {
+    let mut flash =
+        crate::pricing::parse_snapshot_json(include_str!("../../prices/seed-2027-01-01.json"))
+            .unwrap()
+            .rows
+            .into_iter()
+            .find(|row| row.model == "kimi-k3.2-flash" && row.region == "global")
+            .unwrap();
+    let key = [flash.model.clone()];
+    flash.provider_id = "moonshotai".into();
+    let prices = std::slice::from_ref(&flash);
+    assert!(matched_api_limits(&key, prices).is_some());
+    assert!(matched_api_limits(&[key[0].clone(), "kimi-k3.1-pro".into()], prices).is_none());
+    assert!(matched_api_limits(&["kimi-k3.2-flash-preview".into()], prices).is_none());
+    assert!(matched_api_limits(&key, &[]).is_none());
+    let mut other = flash.clone();
+    other.provider_id = "custom".into();
+    assert!(matched_api_limits(&key, &[flash, other]).is_none());
 }

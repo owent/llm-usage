@@ -1,11 +1,81 @@
 {
-  "verified_at": "2026-12-26",
+  "verified_at": "2027-01-01",
   "models": [
+    {
+      "id": "kimi-k3.2-flash",
+      "aliases": [
+        "k3.2-flash",
+        "kimi-code-plan-cn/k3.2-flash",
+        "kimi-code-plan-global/k3.2-flash",
+        "moonshotai-cn/kimi-k3.2-flash"
+      ],
+      "provider_id": "moonshot",
+      "pricing_available": true,
+      "api_limits": {
+        "context_tokens": 1048576,
+        "max_output_tokens": 1048576,
+        "default_output_tokens": 131072,
+        "source_url": "https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart",
+        "verified_at": "2027-01-01"
+      },
+      "source_urls": [
+        "https://www.kimi.com/code/docs/en/kimi-code/models.html",
+        "https://platform.kimi.com/docs/pricing/chat",
+        "https://platform.kimi.ai/docs/pricing/chat",
+        "https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart",
+        "https://models.dev/api.json"
+      ],
+      "note": "Text, image and video input, tool calls and always-on reasoning. The API shares one context window across input and output. Standard rates apply across the window. Coding Plan quotas are separate."
+    },
+    {
+      "id": "kimi-k3.1-pro",
+      "aliases": ["k3.1-pro"],
+      "provider_id": "moonshot",
+      "pricing_available": true,
+      "api_limits": {
+        "context_tokens": 1048576,
+        "max_output_tokens": 1048576,
+        "default_output_tokens": 131072,
+        "source_url": "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart",
+        "verified_at": "2027-01-01"
+      },
+      "source_urls": [
+        "https://www.kimi.com/code/docs/en/kimi-code/models.html",
+        "https://platform.kimi.com/docs/pricing/chat",
+        "https://platform.kimi.ai/docs/pricing/chat"
+      ],
+      "note": "Kimi K3.1 Pro has a separate tariff from the Highspeed variant."
+    },
+    {
+      "id": "kimi-k3.1-pro-highspeed",
+      "aliases": ["k3.1-pro-highspeed"],
+      "provider_id": "moonshot",
+      "pricing_available": true,
+      "api_limits": {
+        "context_tokens": 1048576,
+        "max_output_tokens": 1048576,
+        "default_output_tokens": 131072,
+        "source_url": "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart",
+        "verified_at": "2027-01-01"
+      },
+      "source_urls": [
+        "https://www.kimi.com/code/docs/en/kimi-code/models.html",
+        "https://platform.kimi.com/docs/pricing/chat",
+        "https://platform.kimi.ai/docs/pricing/chat"
+      ],
+      "note": "Highspeed API model with its own input, output and cache write prices."
+    },
     {
       "id": "claude-opus-5-6",
       "aliases": [],
       "provider_id": "anthropic",
       "pricing_available": true,
+      "api_limits": {
+        "context_tokens": 1000000,
+        "max_output_tokens": 128000,
+        "source_url": "https://platform.claude.com/docs/en/models/overview",
+        "verified_at": "2027-01-01"
+      },
       "source_urls": [
         "https://platform.claude.com/docs/en/release-notes/overview",
         "https://platform.claude.com/docs/en/about-claude/pricing"
@@ -17,6 +87,12 @@
       "aliases": [],
       "provider_id": "anthropic",
       "pricing_available": true,
+      "api_limits": {
+        "context_tokens": 1000000,
+        "max_output_tokens": 128000,
+        "source_url": "https://platform.claude.com/docs/en/models/overview",
+        "verified_at": "2027-01-01"
+      },
       "source_urls": [
         "https://platform.claude.com/docs/en/release-notes/overview",
         "https://platform.claude.com/docs/en/about-claude/pricing"
@@ -28,6 +104,13 @@
       "aliases": [],
       "provider_id": "google",
       "pricing_available": true,
+      "api_limits": {
+        "context_tokens": 1048576,
+        "max_output_tokens": 1048576,
+        "default_output_tokens": 65536,
+        "source_url": "https://aistudio.google.com/docs/models/gemini-helium",
+        "verified_at": "2027-01-01"
+      },
       "source_urls": [
         "https://aistudio.google.com/docs/changelog#12-18-2026",
         "https://aistudio.google.com/docs/pricing#gemini-helium"
@@ -39,6 +122,12 @@
       "aliases": [],
       "provider_id": "openai",
       "pricing_available": true,
+      "api_limits": {
+        "context_tokens": 1050000,
+        "max_output_tokens": 128000,
+        "source_url": "https://developers.openai.com/api/docs/models/gpt-6.2-cyber",
+        "verified_at": "2027-01-01"
+      },
       "source_urls": [
         "https://developers.openai.com/api/docs/changelog#december-2026",
         "https://developers.openai.com/api/docs/models/gpt-6.2-cyber",
@@ -93,17 +182,6 @@
       "note": "Separate rates by modality cannot be applied to unclassified token counts."
     },
     {
-      "id": "kimi-k3.2-flash",
-      "aliases": [],
-      "provider_id": "moonshotai-cn",
-      "pricing_available": false,
-      "source_urls": [
-        "https://platform.kimi.com/docs/pricing/chat",
-        "https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart"
-      ],
-      "note": "The supplier lists this model for sales inquiries only. No public self-service API rate is applied."
-    },
-    {
       "id": "hy4.1-flash",
       "aliases": [],
       "provider_id": "tencent",
@@ -148,12 +226,14 @@
       "id": "stepaudio-3-chat",
       "aliases": [],
       "provider_id": "stepfun-ai",
-      "pricing_available": false,
+      "pricing_available": true,
       "source_urls": [
         "https://platform.stepfun.com/docs/zh/announcements/stepaudio-3-release",
-        "https://platform.stepfun.com/docs/zh/guides/pricing/details"
+        "https://platform.stepfun.com/docs/zh/guides/pricing/details",
+        "https://platform.stepfun.ai/docs/en/announcements/stepaudio-3-release",
+        "https://platform.stepfun.ai/docs/en/guides/pricing/details"
       ],
-      "note": "Voice conversation model. No bundled audio rate."
+      "note": "StepAudio 3 Chat bills text and speech turns by token. Audio duration and character rates for other endpoints are excluded."
     },
     {
       "id": "minimax-m4-highspeed",
@@ -215,11 +295,17 @@
       "aliases": [],
       "provider_id": "openai",
       "pricing_available": true,
+      "api_limits": {
+        "context_tokens": 1050000,
+        "max_output_tokens": 128000,
+        "source_url": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+        "verified_at": "2027-01-01"
+      },
       "source_urls": [
         "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
         "https://developers.openai.com/api/docs/changelog#december-2026"
       ],
-      "note": "Standard API rates change above 272,000 input tokens. The context window is 1,050,000 tokens and the output limit is 128,000 tokens."
+      "note": "Standard API rates change above 272,000 input tokens."
     },
     {
       "id": "gpt-6.3-astra-healthcare",

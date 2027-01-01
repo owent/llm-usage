@@ -80,10 +80,8 @@ fn december_26_seed_preserves_launch_dates_cache_rates_and_promotion_gap() {
     };
     assert_eq!(rate.total_amount_minor, 60);
     for id in [
-        "kimi-k3.2-flash",
         "hy4.1-flash",
         "gpt-live-1.2",
-        "stepaudio-3-chat",
         "meta-models/Muse-Glimmer-1.5-30B",
         "inclusionAI/Ling-3.3-flash",
         "PrimeIntellect/INTELLECT-4",

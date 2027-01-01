@@ -28,6 +28,30 @@ substitute; it does not change model identity or historical amounts.
 
 ## Bundled API prices
 
+Expand **View model unit prices**, then **Price basis**. For a single verified API model,
+the panel shows the context window, maximum output, documented default output limit,
+source and verification date when available. The limits describe the reference API.
+Input and output share the context window. A pricing threshold determines which rates
+apply to a request, independently of the window size.
+
+The offline catalogue recognizes [Kimi Code `k3.2-flash`](https://www.kimi.com/code/docs/en/kimi-code/models.html)
+as [`kimi-k3.2-flash`](https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart)
+for API comparisons. Its context window and maximum output setting are both 1,048,576
+tokens. The API defaults to a 131,072-token output limit. The original name stays in
+usage records. The December 30, 2026 pricing guides document these flat rates per million
+tokens across the entire window.
+
+| API | Uncached input | Cache hit | 5-minute write | 1-hour write | Output |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [China (CNY)](https://www.kimi.com/resources/kimi-k3-2-flash-pricing) | 2 | 0.04 | 2 | 4 | 8 |
+| [Global (USD)](https://www.kimi.ai/resources/kimi-k3-2-flash-pricing) | 0.30 | 0.006 | 0.30 | 0.60 | 1.20 |
+
+The bundle uses December 30 as the first verified pricing date. Earlier usage can show
+the current reference without changing saved estimates. Writes with unknown lifetimes
+remain unpriced. [StepAudio 3 Chat](https://platform.stepfun.ai/docs/en/announcements/stepaudio-3-release)
+also has USD and [CNY token rates](https://platform.stepfun.com/docs/zh/announcements/stepaudio-3-release)
+from December 18. They apply only to the Chat API.
+
 The December 26, 2026 snapshot adds standard USD rates for
 [Claude Opus and Sonnet 5.6](https://platform.claude.com/docs/en/about-claude/pricing),
 [Gemini Helium](https://aistudio.google.com/docs/pricing#gemini-helium),
@@ -39,9 +63,7 @@ including cached input.
 The [SubQ Savant 1.5 discount](https://docs.subq.ai/using-the-api/models/) ends during
 December 28 UTC. The snapshot uses the [launch rates](https://subq.ai/subq-savant-1-5)
 for December 21–27 and regular rates from December 29. It leaves December 28 unpriced
-because the snapshot stores whole UTC dates. A catalogue entry alone does not supply
-a price. For example, [Kimi K3.2 Flash](https://platform.kimi.com/docs/pricing/chat)
-is listed for sales inquiries only.
+because the snapshot stores whole UTC dates.
 
 ## Optional online prices
 

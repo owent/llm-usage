@@ -24,6 +24,26 @@ Kimi K2.8 Preview → K2.7 Code 参考标注为替代，不改变模型身份或
 
 ## 内置 API 价格
 
+展开**查看模型单价**，再展开**价格依据**。如果匹配到唯一且已核验的 API 型号，
+面板会显示已知的上下文窗口、最大输出、默认输出上限、官方来源和核验日期。
+这些参数描述的是参考 API。输入和输出共用上下文窗口，计价分档则按请求用量确定。
+
+离线目录在查询 API 参考价时，将 [Kimi Code 的 `k3.2-flash`](https://www.kimi.com/code/docs/en/kimi-code/models.html)
+对应到 [`kimi-k3.2-flash`](https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart)，
+用量记录保留原名。上下文窗口和可设置的最大输出均为 1,048,576 个 token，
+API 默认输出上限为 131,072 个 token。2026 年 12 月 30 日的官方定价指南列出了以下每百万
+token 的单价，整个窗口采用同一费率。
+
+| API | 未缓存输入 | 缓存命中 | 写入 5 分钟 | 写入 1 小时 | 输出 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [中国区（人民币）](https://www.kimi.com/resources/kimi-k3-2-flash-pricing) | 2 | 0.04 | 2 | 4 | 8 |
+| [全球（美元）](https://www.kimi.ai/resources/kimi-k3-2-flash-pricing) | 0.30 | 0.006 | 0.30 | 0.60 | 1.20 |
+
+内置价格以 12 月 30 日为首次核实价格的日期。更早的用量可查看当前参考价，已保存的估算保持不变。
+缓存有效期未知时，写入部分不计价。[StepAudio 3 Chat](https://platform.stepfun.ai/docs/en/announcements/stepaudio-3-release)
+也收录了 12 月 18 日起的美元和[人民币单价](https://platform.stepfun.com/docs/zh/announcements/stepaudio-3-release)，
+仅适用于按 token 计费的 Chat API。
+
 2026 年 12 月 26 日的快照新增了
 [Claude Opus 和 Sonnet 5.6](https://platform.claude.com/docs/en/about-claude/pricing)、
 [Gemini Helium](https://aistudio.google.com/docs/pricing#gemini-helium)、
@@ -33,8 +53,7 @@ GPT-6.2 Cyber 的输入量（含缓存读取）超过 272,000 个 token 时，�
 
 [SubQ Savant 1.5 的折扣](https://docs.subq.ai/using-the-api/models/)在 UTC 时间 12 月 28 日内结束。
 快照在 12 月 21 日至 27 日采用[首发优惠价](https://subq.ai/subq-savant-1-5)，12 月 29 日起采用常规价。
-快照只支持按 UTC 整日记录价格，因此 12 月 28 日不计价。目录收录的模型不一定有内置价格。
-例如，[Kimi K3.2 Flash](https://platform.kimi.com/docs/pricing/chat) 当时仅接受销售咨询。
+快照只支持按 UTC 整日记录价格，因此 12 月 28 日不计价。
 
 ## 可选在线价格
 

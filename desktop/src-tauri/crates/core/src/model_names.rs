@@ -1,11 +1,21 @@
 //! Verified model spelling and vendor families; never alias different releases.
 
+#[derive(Debug, serde::Deserialize, serde::Serialize)]
+pub struct ApiLimits {
+    pub context_tokens: u32,
+    pub max_output_tokens: u32,
+    pub default_output_tokens: Option<u32>,
+    pub source_url: String,
+    pub verified_at: String,
+}
+
 #[derive(serde::Deserialize)]
 pub struct OfflineModel {
     pub id: String,
     pub aliases: Vec<String>,
     pub provider_id: String,
     pub pricing_available: bool,
+    pub api_limits: Option<ApiLimits>,
     pub source_urls: Vec<String>,
     pub note: String,
 }
@@ -17,7 +27,7 @@ pub fn offline_model_catalog() -> &'static [OfflineModel] {
     }
     static MODELS: std::sync::OnceLock<Vec<OfflineModel>> = std::sync::OnceLock::new();
     MODELS.get_or_init(|| {
-        serde_json::from_str::<Catalog>(include_str!("../prices/models-2026-12-26.json"))
+        serde_json::from_str::<Catalog>(include_str!("../prices/models-2027-01-01.json"))
             .map(|c| c.models)
             .expect("validated bundled model references")
     })
@@ -90,9 +100,6 @@ pub fn reference_model_key_at(model: &str, occurred_at_ms: i64) -> String {
         // oh-my-pi under a custom Kimi provider) or provider-prefixed. This is an
         // API reference alias only; statistics keep the serving profile.
         "k3" | "k3-256k" => "kimi-k3".into(),
-        // Official Kimi Code model table (2026-10-24): Pro and Highspeed have separate API rates.
-        "k3.1-pro" => "kimi-k3.1-pro".into(),
-        "k3.1-pro-highspeed" => "kimi-k3.1-pro-highspeed".into(),
         // User-confirmed serving identity (2026-10-05); price substitution is separate.
         "k28-agent-preview" => "kimi-k2.8-preview".into(),
         // Official Kimi Code release notes: upgraded in place on 2026-09-11.
@@ -173,6 +180,8 @@ pub fn official_providers(model: &str) -> &'static [&'static str] {
         &["subq"]
     } else if model.starts_with("minimax-") {
         &["minimax", "minimax-cn"]
+    } else if model == "stepaudio-3-chat" {
+        &["stepfun", "stepfun-ai"]
     } else {
         &[]
     }

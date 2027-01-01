@@ -154,3 +154,19 @@ const substitutePrices:Record<string,[string,string]>={
 for(const [locale,catalog] of Object.entries(referenceCatalogs)) {
   [catalog['cost.substituteSummary'],catalog['cost.substituteHint']]=substitutePrices[locale];
 }
+
+const apiLimits:Record<string,[string,string,string,string,string]>={
+  'zh-CN':['API 上下文窗口 {count} token','最大输出 {count} token','默认输出上限 {count} token','官方文档','核验于 {date}'],
+  'zh-TW':['API 上下文視窗 {count} token','最大輸出 {count} token','預設輸出上限 {count} token','官方文件','查核於 {date}'],
+  en:['API context window · {count} tokens','Maximum output · {count} tokens','Default output limit · {count} tokens','Official documentation','Verified {date}'],
+  ja:['API コンテキストウィンドウ {count} トークン','最大出力 {count} トークン','既定の出力上限 {count} トークン','公式ドキュメント','確認日 {date}'],
+  ko:['API 컨텍스트 창 {count}토큰','최대 출력 {count}토큰','기본 출력 한도 {count}토큰','공식 문서','확인일 {date}'],
+  es:['Ventana de contexto de la API · {count} tokens','Salida máxima · {count} tokens','Límite de salida predeterminado · {count} tokens','Documentación oficial','Verificado el {date}'],
+  fr:['Fenêtre de contexte de l’API · {count} tokens','Sortie maximale · {count} tokens','Limite de sortie par défaut · {count} tokens','Documentation officielle','Vérifié le {date}'],
+  de:['API-Kontextfenster · {count} Tokens','Maximale Ausgabe · {count} Tokens','Standardlimit für die Ausgabe · {count} Tokens','Offizielle Dokumentation','Geprüft am {date}'],
+  'pt-BR':['Janela de contexto da API · {count} tokens','Saída máxima · {count} tokens','Limite de saída padrão · {count} tokens','Documentação oficial','Verificado em {date}'],
+  ru:['Контекстное окно API · {count} токенов','Максимальный вывод · {count} токенов','Лимит вывода по умолчанию · {count} токенов','Официальная документация','Проверено {date}'],
+};
+for(const [locale,catalog] of Object.entries(referenceCatalogs)) {
+  [catalog['cost.apiContext'],catalog['cost.apiMaxOutput'],catalog['cost.apiDefaultOutput'],catalog['cost.apiSource'],catalog['cost.apiVerified']]=apiLimits[locale];
+}

@@ -152,7 +152,7 @@ await page.addInitScript(() => {
         periods:[{label:q.granularity==='hour'?`${q.last_day} 10:00`:q.last_day,start_day:q.last_day,end_day:q.last_day,in_progress:true,partial_history:false,sums:openCodeStats,distinct_sessions:2,active_days:1}],
         today_hourly:[{hour:10,calls:7,total_tokens:null,input_total:null,cache_read:'93632',output_total:'7888',sessions:2,avg_duration_ms:null,sums:openCodeStats}]};
       const empty = current==='empty';
-      const models = [window.substitutePricing?'k28-agent-preview':'gpt-5.4','claude-sonnet-4.6','glm-5.3'];
+      const models = [window.substitutePricing?'k28-agent-preview':'gpt-5.4','k3.2-flash','glm-5.3'];
       const selected = q.models?.[0];
       if(selected==='gpt-5.4') await new Promise(r=>setTimeout(r,900));
       const n=empty?0:q.first_period?(q.first_period==='2026-09-19'?3:2):selected==='gpt-5.4'?1:selected==='glm-5.3'?3:owners['codex@C:/Users/local/.codex']==='empty'?11:window.liveScan?.published?13:12;
@@ -162,7 +162,7 @@ await page.addInitScript(() => {
           const day=q.first_day===q.last_day?q.last_day:`2026-09-${String(15+i).padStart(2,'0')}`;
           return {label:q.granularity==='hour'?`${q.last_day} ${String(8+i).padStart(2,'0')}:00`:day,start_day:q.granularity==='hour'?q.last_day:day,end_day:q.granularity==='hour'?q.last_day:day,in_progress:i===13,partial_history:i<5,sums:stats(i%4+1),distinct_sessions:5+i,active_days:1};
         }),
-        models:empty?[]:models.filter(m=>!selected||selected===m).map((m,i)=>({model:m,provider:['openai','anthropic','zhipu'][i],sums:stats(q.first_period?i+1:6-i)})),
+        models:empty?[]:models.filter(m=>!selected||selected===m).map((m,i)=>({model:m,provider:['openai','kimi-code','zhipu'][i],sums:stats(q.first_period?i+1:6-i)})),
         agents:empty?[]:[...['codex','claude','zcode'].filter(a=>!q.agents?.length||q.agents.includes(a)).map((agent,i)=>({agent,sums:stats(q.first_period?i+1:6-i)})),
           ...(!q.agents?.length||q.agents.includes('vscode-copilot-chat')?[{agent:'vscode-copilot-chat',sums:{...stats(1),call_count:0,total_tokens_known:null,input_total_known:'300000',output_total_known:'1234'}}]:[])],
         today_hourly:empty?[]:Array.from({length:12},(_,i)=>({hour:8+i,calls:12+i*3,total_tokens:String((i+1)*150000),input_total:String((i+1)*120000),cache_read:String(i*80000),output_total:String((i+1)*30000),sessions:5,avg_duration_ms:'4250'})),excluded_event_count:0 };
@@ -185,10 +185,16 @@ await page.addInitScript(() => {
       if(q.first_period && window.selectionDelay) await new Promise(resolve=>setTimeout(resolve,window.selectionDelay));
       const row={currency:window.cnyReference?'CNY':'USD',total_amount_minor:window.cnyReference?12000:1234,priced_tokens:100000,known_tokens:200000,priced_event_count:10,unpriced_event_count:0,partial_event_count:2,ttl_defaulted_events:0,fallback_event_count:8};
       const mode={rows:[row],unpriced_reasons:window.cnyReference?{no_known_usage:2,no_price_row:3}:{},as_of_ms:finished,detail_limited:false};
-      const models=['gpt-5.4','claude-sonnet-4.6','glm-5.3'].map((model,i)=>({model,provider:['openai','anthropic','zhipu'][i],at_time:[{...row,total_amount_minor:[600,400,234][i],priced_event_count:[4,3,3][i]}],current_sim:[{...row,total_amount_minor:(q.first_period?[200,200,100]:[1200,800,468])[i],priced_event_count:[4,3,3][i]}],
+      const models=['gpt-5.4','k3.2-flash','glm-5.3'].map((model,i)=>({model,provider:['openai','kimi-code','zhipu'][i],at_time:[{...row,total_amount_minor:[600,400,234][i],priced_event_count:[4,3,3][i]}],current_sim:[{...row,total_amount_minor:(q.first_period?[200,200,100]:[1200,800,468])[i],priced_event_count:[4,3,3][i]}],
         unpriced_reasons:i===2?{no_price_row:3}:{},reference_models:i===2?['synthetic-reference-model']:[model],
-        unit_prices:i===2?[]:[{price_id:`mock-${i}`,snapshot_id:'Synthetic unit prices',provider_id:['openai','anthropic'][i],model,currency:row.currency,region:'global',channel:'api',service_tier:'standard',context_threshold_tokens:i===1?200000:0,input_per_mtok_hundredths:window.cnyReference?200000:30000,output_per_mtok_hundredths:150000,cache_read_per_mtok_hundredths:3000,cache_write_5m_per_mtok_hundredths:37500,cache_write_1h_per_mtok_hundredths:null}]}));
+        unit_prices:i===2?[]:[{price_id:`mock-${i}`,snapshot_id:'Synthetic unit prices',provider_id:'openai',model,currency:row.currency,region:'global',channel:'api',service_tier:'standard',context_threshold_tokens:0,input_per_mtok_hundredths:window.cnyReference?200000:30000,output_per_mtok_hundredths:150000,cache_read_per_mtok_hundredths:3000,cache_write_5m_per_mtok_hundredths:37500,cache_write_1h_per_mtok_hundredths:null}]}));
       models[0].unit_prices.push({...models[0].unit_prices[0],price_id:'mock-long',context_threshold_tokens:272001,input_per_mtok_hundredths:60000});
+      if(!window.cnyReference) models[0].api_limits={context_tokens:1050000,max_output_tokens:128000,source_url:'https://developers.openai.com/api/docs/models/gpt-5.4',verified_at:'2027-01-01'};
+      models[1].reference_models=['kimi-k3.2-flash'];
+      models[1].api_limits={context_tokens:1048576,max_output_tokens:1048576,default_output_tokens:131072,source_url:'https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart',verified_at:'2027-01-01'};
+      Object.assign(models[1].unit_prices[0],{provider_id:'moonshot',model:'kimi-k3.2-flash',region:window.cnyReference?'cn':'global',
+        input_per_mtok_hundredths:window.cnyReference?20000:3000,output_per_mtok_hundredths:window.cnyReference?80000:12000,cache_read_per_mtok_hundredths:window.cnyReference?400:60,
+        cache_write_5m_per_mtok_hundredths:window.cnyReference?20000:3000,cache_write_1h_per_mtok_hundredths:window.cnyReference?40000:6000});
       const currentRows=[{...row,total_amount_minor:window.cnyReference?12000:q.first_period?500:2468},...(window.multiCurrency?[{...row,currency:'USD',total_amount_minor:2468,partial_event_count:5},{...row,currency:'',priced_event_count:0,unpriced_event_count:197}]:[])];
       if(window.largeReference) currentRows[0].total_amount_minor=12345678901234;
       if(window.archivePricing) {
@@ -443,6 +449,15 @@ assert.equal(await page.locator('[data-price-model="openai/gpt-5.4"]').count(),1
 assert.equal(await page.locator('[data-price-model="openai/gpt-5.4"] td').first().locator('.rate').count(),2,'both context tiers remain visible');
 assert.match(await page.locator('.unit-prices').textContent(),/gpt-5\.4[\s\S]*USD 3[\s\S]*USD 15[\s\S]*glm-5\.3[\s\S]*暂无适用单价/,'unit prices show actual model rates and unavailable rows');
 assert.match(await page.locator('.unit-prices').textContent(),/→ synthetic-reference-model[\s\S]*×3/,'unpriced models show the resolved reference model and their own reason count');
+const kimiPrice=page.locator('[data-price-model="kimi-code/k3.2-flash"]');
+assert.equal((await kimiPrice.locator('td').nth(2).textContent()).trim(),'USD 0.006');
+await kimiPrice.locator('details summary').click();
+assert.match(await kimiPrice.locator('details').innerText(),/API 上下文窗口 1,048,576 token[\s\S]*最大输出 1,048,576 token[\s\S]*默认输出上限 131,072 token[\s\S]*核验于 2027-01-01/);
+assert.equal(await kimiPrice.getByRole('link',{name:'官方文档'}).getAttribute('href'),'https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart');
+const gptBasis=page.locator('[data-price-model="openai/gpt-5.4"] details');
+await gptBasis.locator('summary').click();
+assert.equal(await gptBasis.getByText(/最大输出 128,000 token/).count(),1,'show API limits only once across tiers');
+assert.doesNotMatch(await gptBasis.innerText(),/默认输出上限/);
 assert.equal(await page.evaluate(()=>window.appCalls.filter(c=>c.cmd==='cost_summary').length),priceRequests,'opening prices reuses the loaded reference');
 await page.locator('.unit-prices').screenshot({path:out+'unit-prices.png'});
 await page.locator('.unit-prices > summary').click();
@@ -1093,7 +1108,8 @@ await page.locator('.coverage-details summary').click();
 assert.match(await page.locator('.cost-panel').textContent(),/来源未提供可计价 token[\s\S]*没有适用的模型价目/,'missing tokens and missing prices have distinct localized explanations');
 await page.locator('.unit-prices > summary').click();
 assert.match(await page.locator('.unit-prices').textContent(),/2026-10-02[\s\S]*ECB[\s\S]*CNY 20[\s\S]*≈ USD 2\.983/,'unit-price conversion preserves the per-million unit and publishes the FX date');
-assert.equal(await page.locator('.unit-prices a').getAttribute('href'),'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html');
+assert.equal(await page.locator('.unit-prices').getByRole('link',{name:'ECB'}).getAttribute('href'),'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html');
+assert.doesNotMatch(await gptBasis.textContent(),/API 上下文窗口|最大输出|默认输出上限/,'omit the limits section when metadata is unavailable');
 await page.screenshot({path:out+'overview-cny-narrow.png',fullPage:true});
 await page.evaluate(()=>{window.multiCurrency=true;});
 await page.setViewportSize({width:1440,height:1100});await page.clock.runFor(100);

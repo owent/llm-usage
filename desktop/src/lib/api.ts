@@ -183,13 +183,21 @@ export interface CostModeSummaryDto {
   detail_limited: boolean;
 }
 
+export interface ModelApiLimits {
+  context_tokens: number;
+  max_output_tokens: number;
+  default_output_tokens?: number | null;
+  source_url: string;
+  verified_at: string;
+}
+
 export interface CostSummaryDto {
   at_time: CostModeSummaryDto;
   source_amounts: CostCurrencyRowDto[];
   current_sim: CostModeSummaryDto;
   price_basis: string[];
   data_revision: number;
-  models: {provider: string; model: string; at_time: CostCurrencyRowDto[]; current_sim: CostCurrencyRowDto[]; unit_prices: UnitPriceDto[]; unpriced_reasons?: Record<string,number>; reference_models?: string[]}[];
+  models: {provider: string; model: string; at_time: CostCurrencyRowDto[]; current_sim: CostCurrencyRowDto[]; unit_prices: UnitPriceDto[]; unpriced_reasons?: Record<string,number>; reference_models?: string[]; api_limits?: ModelApiLimits}[];
   daily: {day: string; provider:string; model:string; sums: CostCurrencyRowDto}[];
   daily_current: {day: string; provider:string; model:string; sums: CostCurrencyRowDto}[];
 }
